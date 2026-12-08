@@ -9,6 +9,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends fd-find \
  && rm -rf /var/lib/apt/lists/*
 
+ADD --checksum=sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88 --chmod=644 \
+    https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar /opt/tla2tools/tla2tools.jar
+
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
@@ -24,28 +27,15 @@ RUN git init -q /opt/sol-pi \
 USER agent
 
 ARG PI_VERSION=1.8.0
-RUN npm install -g --ignore-scripts --no-audit --no-fund "@earendil-works/pi-coding-agent@${PI_VERSION}"
-
-ARG PSTACK_REF=16c0dd4f8ba0b3a56e73216298948df6950f2d55
-RUN git init -q /tmp/pstack \
- && git -C /tmp/pstack fetch -q --depth=1 https://github.com/backnotprop/pstack.git "${PSTACK_REF}" \
- && git -C /tmp/pstack checkout -q --detach FETCH_HEAD \
- && mkdir -p /home/agent/.pi/agent/skills/pstack \
- && cd /tmp/pstack \
- && cp -R LICENSE skills/how skills/why skills/tdd skills/benchmark-checklist \
-      skills/create-formal-verification-skill skills/maintain-formal-verification-skill \
-      skills/statechart /home/agent/.pi/agent/skills/pstack/ \
- && cd / \
- && rm -rf /tmp/pstack
+RUN --mount=type=cache,target=/home/agent/.npm,uid=1000,gid=1000 \
+    npm install -g --ignore-scripts --no-audit --no-fund "@earendil-works/pi-coding-agent@${PI_VERSION}"
 
 COPY --chown=agent:agent settings.json /home/agent/.pi/agent/settings.json
-RUN node -e '\
-    const { execFileSync } = require("node:child_process"); \
-    const { packages } = require("/home/agent/.pi/agent/settings.json"); \
-    for (const entry of packages) { \
-      const source = entry.source ?? entry; \
-      if (source.startsWith("npm:")) execFileSync("pi", ["install", source], { stdio: "inherit" }); \
-    }'
+RUN --mount=type=cache,target=/home/agent/.npm,uid=1000,gid=1000 \
+    sources="$(jq -r '.packages[] | .source? // .' /home/agent/.pi/agent/settings.json)" \
+ && printf '%s\n' "$sources" | sed -n 's/^npm://p' \
+    | xargs -r npm install --prefix /home/agent/.pi/agent/npm --save-exact --legacy-peer-deps --no-audit --no-fund \
+ && printf '%s\n' "$sources" | sed -n '/^git:/p' | xargs -r -n 1 pi install
 
 COPY --chown=agent:agent subagent-config.json /home/agent/.pi/agent/extensions/subagent/config.json
 COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/pi-context-view.json
@@ -54,6 +44,4 @@ COPY --chown=agent:agent web-search.json pi-fff.json pi-btw.json /home/agent/.pi
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     TZ=Asia/Tokyo \
-    SOLPI_HANDOFF_MODEL=openai/gpt-6-luna \
-    SOLPI_JUDGE_MODEL=openai/gpt-6-luna \
-    SOLPI_SUMMARY_MODEL=openai/gpt-6-luna
+    TLA2TOOLS=/opt/tla2tools/tla2tools.jar

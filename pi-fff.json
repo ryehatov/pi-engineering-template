@@ -1,4 +1,5 @@
 {
-  "mode": "override",
-  "enableHomeDirScanning": false
+  "mode": "tools-and-ui",
+  "enableHomeDirScanning": false,
+  "followSymlinks": false
 }

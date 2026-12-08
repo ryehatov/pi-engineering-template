@@ -5,7 +5,7 @@
   "defaultThinkingLevel": "xhigh",
   "defaultProjectTrust": "never",
   "cacheWarming": "off",
-  "defaultTools": ["+codemode"],
+  "defaultTools": ["+codemode", "+grep", "+find"],
   "codemode": { "mode": "on" },
   "packages": [
     "npm:@narumitw/pi-accounts@0.54.10",
@@ -16,11 +16,28 @@
     "npm:pi-powerline-footer@0.22.0",
     {
       "source": "npm:pi-subagents@0.90.0",
-      "prompts": ["prompts/gather-context-and-clarify.md", "prompts/parallel-review.md", "prompts/review-loop.md"],
+      "prompts": [
+        "prompts/gather-context-and-clarify.md",
+        "prompts/parallel-research.md",
+        "prompts/parallel-review.md",
+        "prompts/review-loop.md"
+      ],
       "skills": []
     },
     "npm:pi-web-access@0.48.0",
-    "/opt/sol-pi/v2/pi"
+    {
+      "source": "git:github.com/backnotprop/pstack@16c0dd4f8ba0b3a56e73216298948df6950f2d55",
+      "skills": [
+        "skills/how/SKILL.md",
+        "skills/why/SKILL.md",
+        "skills/tdd/SKILL.md",
+        "skills/benchmark-checklist/SKILL.md",
+        "skills/create-formal-verification-skill/SKILL.md",
+        "skills/maintain-formal-verification-skill/SKILL.md",
+        "skills/statechart/SKILL.md"
+      ]
+    },
+    { "source": "/opt/sol-pi/v2/pi", "extensions": [] }
   ],
   "powerline": {
     "welcome": false,
@@ -35,12 +52,27 @@
     "cache_read": { "format": "session-request" }
   },
   "subagents": {
-    "defaultSubagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@narumitw/pi-accounts/dist/index.ts"],
+    "defaultExtensions": ["~/.pi/agent/npm/node_modules/@narumitw/pi-accounts"],
     "modelScope": { "enforce": true, "strict": true, "allow": ["openai/gpt-*"] },
     "agentOverrides": {
       "scout": { "model": "openai/gpt-6-luna", "thinking": "low", "output": false },
-      "worker": { "model": "openai/gpt-6-luna", "thinking": "medium", "defaultReads": false },
-      "oracle": { "model": "openai/gpt-6.2-astra", "thinking": "xhigh", "defaultContext": "fresh" },
+      "worker": {
+        "model": "openai/gpt-6-luna",
+        "thinking": "medium",
+        "defaultReads": false,
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@dietrichgebert/ponytail"]
+      },
+      "researcher": {
+        "model": "openai/gpt-6-luna",
+        "thinking": "medium",
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access"]
+      },
+      "evidence-auditor": {
+        "model": "openai/gpt-6.2-astra",
+        "thinking": "high",
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access"]
+      },
+      "oracle": { "model": "openai/gpt-6.2-astra", "thinking": "xhigh" },
       "reviewer": { "model": "openai/gpt-6.2-astra", "thinking": "high" },
       "claude-code": { "disabled": true },
       "claude-code-writer": { "disabled": true },

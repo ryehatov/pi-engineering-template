@@ -1,6 +1,7 @@
 {
   "model": "openai/gpt-6-luna",
   "thinkingLevel": "medium",
+  "rememberThinkingLevelChanges": false,
   "layout": "right-pane",
   "sidePaneRatio": 0.4
 }

@@ -4,6 +4,8 @@
   "openaiSearchProviders": ["openai"],
   "openaiUseProviderBaseUrl": true,
   "openaiSearchModel": "gpt-6-luna",
+  "summaryModel": "openai/gpt-6.2-sol",
+  "queryRewriteModel": "current",
   "webSearch": { "allowedProviders": ["openai"] },
   "provider": "openai",
   "fetchRouting": { "providers": ["http"] },
