@@ -34,6 +34,8 @@ env -u OPENAI_API_KEY PI_ACCOUNT="$profile" pi --provider openai --model gpt-6.2
 
 From the project directory, set `profile` to either saved name. The session directory includes the profile and project path. `PI_ACCOUNT` pins the account for the process, including child sessions, and takes precedence over saved selections on resume. The footer displays `PI_ACCOUNT` for a pinned session and shows named selections made through `/accounts`. A switch through `/accounts` applies only to the current session. Use the pinned launch for delegated work. To resume an older session from the default location, pass `--session FILE` with its original profile.
 
+When using the account-specific session directory above, give `/skill:recall` that directory. For a transcript audit with `/skill:show-me-your-work`, give it the current file path from `/session`.
+
 To check access, run a short request with each model under the chosen account. Each request uses plan quota.
 
 ```sh
@@ -67,7 +69,7 @@ Use individual skills for narrower tasks.
 | Fix a recurring mistake or keep a lesson that will help later work | `/skill:correct`, `/skill:retro`, `/skill:writing-for-agents` |
 | Define a repeatable workflow or run a bounded review and fix cycle | `/skill:loop-me`, `/review-loop` |
 
-`/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, provide the corresponding Lean toolchain. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
+`/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, use Lean v4.34.1 as required by the pinned skill. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
 
 Run the check once before putting it on a timer. For recurring checks, add `-e npm:@getpie/pi-loop@0.0.7` to the same Pi launch command. The first load downloads the extension. Give `/loop` an interval, a check, and a stop condition. For longer unattended work, use `/skill:show-me-your-work` to keep an evidence trail.
 
