@@ -40,7 +40,6 @@ RUN --mount=type=cache,target=/home/agent/.npm,uid=1000,gid=1000 \
 COPY --chown=agent:agent subagent-config.json /home/agent/.pi/agent/extensions/subagent/config.json
 COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/pi-context-view.json
 COPY --chown=agent:agent web-search.json pi-fff.json pi-btw.json /home/agent/.pi/agent/
-COPY --chown=agent:agent poteto-mode.md /home/agent/.pi/agent/prompts/poteto-mode.md
 COPY --chown=agent:agent pstack-models.md /home/agent/.agents/pstack-models.md
 
 ENV LANG=C.UTF-8 \

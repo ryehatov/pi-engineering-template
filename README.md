@@ -45,17 +45,15 @@ done
 
 ## Develop with pstack
 
-Open Pi in the project directory. Give `/poteto-mode` a specific goal and an observable acceptance check.
+Open Pi in the project directory and give pstack's `/skill:poteto-mode` a goal and an observable acceptance check.
 
 ```text
-/poteto-mode Fix duplicate notifications after retry. Reproduce the bug, keep the API unchanged, and verify that the focused tests pass.
+/skill:poteto-mode Fix duplicate notifications after retry. Reproduce the bug, keep the API unchanged, and verify that the focused tests pass.
 ```
 
-1. Pi selects the playbook. Reproduce a bug before editing, measure the baseline for a performance change, or prototype an uncertain design before choosing it.
-2. The parent session owns the change. It can delegate investigation or routine work to Luna, implementation to Sol, and design or review to Astra. For parallel edits, start from a clean Git checkout and give each writer its own worktree.
-3. Exercise the changed artifact through its real entry point. Use the same input or workload for before-and-after checks. Report the command and result, or the request, trace, or screenshot that shows the behavior. [pstack verification guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/06-verify-and-ship.md)
+pstack loads the playbook and reads the OpenAI role assignments from `~/.agents/pstack-models.md`. Ask for a result you can inspect, such as the same CLI command before and after a fix. [Poteto Mode guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/02-poteto-mode.md) · [Verification guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/06-verify-and-ship.md)
 
-`/poteto-mode` connects the upstream playbooks to `pi-subagents` and the bundled OpenAI model settings. When several designs are viable, the Arena playbook compares Sol and Astra candidates in separate worktrees against the same checks. The parent selects the result. [Poteto Mode playbooks](https://github.com/backnotprop/pstack/tree/16c0dd4f8ba0b3a56e73216298948df6950f2d55/skills/poteto-mode/playbooks)
+In Pi, pstack's `Task` steps use `pi-subagents`. For parallel edits, start from a clean Git checkout and use the `parallel` workflow with `worktree: true`. For an independent review that runs commands, request an `oracle` with fresh context. [pi-subagents tool reference](https://github.com/nicobailon/pi-subagents/blob/main/docs/tool-reference.md)
 
 Use individual skills for narrower tasks.
 
@@ -78,6 +76,8 @@ Run the check once before putting it on a timer. For recurring checks, add `-e n
 ```
 
 Use `/loops` to pause or remove a check. Resume with the same `-e` option to restore its schedule. Checks run while the Pi session is open. [pi-loop documentation](https://pi.dev/packages/@getpie/pi-loop)
+
+pstack's GitHub PR watcher requires Bun. For a CI status check in the sandbox, use `gh pr checks`. [GitHub CLI documentation](https://cli.github.com/manual/gh_pr_checks)
 
 ## Configuration
 
