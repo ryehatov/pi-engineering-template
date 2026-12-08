@@ -16,9 +16,16 @@
   "subagents": {
     "modelScope": { "enforce": true, "strict": true, "allow": ["openai/gpt-*"] },
     "agentOverrides": {
-      "scout": { "model": "openai/gpt-6-luna", "thinking": "medium" },
-      "worker": { "model": "openai/gpt-6.2-sol", "thinking": "high" },
-      "reviewer": { "model": "openai/gpt-6.2-astra", "thinking": "high" }
+      "scout": { "model": "openai/gpt-6-luna", "thinking": "low", "output": false },
+      "worker": { "model": "openai/gpt-6-luna", "thinking": "medium", "defaultReads": false },
+      "oracle": { "model": "openai/gpt-6.2-astra", "thinking": "xhigh", "defaultContext": "fresh" },
+      "reviewer": { "model": "openai/gpt-6.2-astra", "thinking": "high" },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true }
     }
   }
 }

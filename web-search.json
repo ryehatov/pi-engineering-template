@@ -5,7 +5,7 @@
   "openaiUseProviderBaseUrl": true,
   "openaiSearchModel": "gpt-6-luna",
   "webSearch": { "allowedProviders": ["openai"] },
-  "searchRouting": { "providers": ["openai"] },
+  "provider": "openai",
   "fetchRouting": { "providers": ["http"] },
   "fetch": { "allowedModes": ["readable", "raw"] }
 }
