@@ -1,6 +1,6 @@
 # Pi engineering template
 
-A Docker Sandbox image for [Pi](https://pi.dev/) with ChatGPT Pro, selected [pstack](https://github.com/backnotprop/pstack) skills, and [SoL-Pi v2](https://github.com/NVlabs/SoL-Pi/tree/sol-pi-v2-exp/v2/pi).
+A Docker Sandbox image for [Pi](https://pi.dev/) with ChatGPT Pro, [pstack](https://github.com/backnotprop/pstack), and [SoL-Pi v2](https://github.com/NVlabs/SoL-Pi/tree/sol-pi-v2-exp/v2/pi).
 
 ## Build and start
 
@@ -43,13 +43,48 @@ for model in gpt-6.2-sol gpt-6.2-astra gpt-6-luna; do
 done
 ```
 
+## Develop with pstack
+
+Open Pi in the project directory. Give `/poteto-mode` a specific goal and an observable acceptance check.
+
+```text
+/poteto-mode Fix duplicate notifications after retry. Reproduce the bug, keep the API unchanged, and verify that the focused tests pass.
+```
+
+1. Pi reads pstack's Poteto Mode and opens the playbook for the task. For a bug, it reproduces the failure and traces the cause before editing. For a feature or refactor, it identifies the affected interfaces and the checks that will show the change works.
+2. The parent session owns the change. It can delegate local investigation or routine work to Luna, scoped implementation to Sol, and design or review to Astra. The parent reviews the diff and runs the acceptance check against the changed artifact.
+3. Read the result and the verification evidence. Send a follow-up in the same session to refine the change or check another case.
+
+`/poteto-mode` connects the upstream playbooks to `pi-subagents` and the bundled OpenAI model settings. When several designs are viable, the Arena playbook compares Sol and Astra candidates in separate worktrees against the same checks. The parent selects the result. [Poteto Mode playbooks](https://github.com/backnotprop/pstack/tree/16c0dd4f8ba0b3a56e73216298948df6950f2d55/skills/poteto-mode/playbooks)
+
+Use individual skills for narrower tasks.
+
+| Task | Pi command |
+| --- | --- |
+| Trace behavior or find the reason for a past change | `/skill:how`, `/skill:why` |
+| Reproduce a bug with a test or plan a benchmark | `/skill:tdd`, `/skill:benchmark-checklist` |
+| Model a state machine or set up project-specific verification | `/skill:statechart`, `/skill:create-formal-verification-skill` |
+| Resolve unclear requirements or domain terms | `/skill:grill-with-docs`, `/skill:grilling`, `/skill:domain-modeling` |
+| Turn a session lesson into reusable documentation | `/skill:retro`, `/skill:writing-for-agents` |
+| Define a repeatable workflow or run a bounded review and fix cycle | `/skill:loop-me`, `/review-loop` |
+
+`/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, provide the corresponding Lean toolchain. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
+
+For recurring checks, add `-e npm:@getpie/pi-loop@0.0.7` to the same Pi launch command. The first load downloads the extension. In that session, give `/loop` an interval, a check, and a stop condition.
+
+```text
+/loop 5m Run the focused tests and report the result. Delete this loop when the tests pass.
+```
+
+Use `/loops` to pause or remove a check. Resume with the same `-e` option to restore its schedule. Checks run while the Pi session is open. [pi-loop documentation](https://pi.dev/packages/@getpie/pi-loop)
+
 ## Configuration
 
 | Component | Default behavior |
 | --- | --- |
 | Pi 1.8.0 | GPT-6.2 Sol at `xhigh`. Project package trust and idle cache warming are disabled. |
 | pi-accounts | Saves both OpenAI OAuth profiles and exposes account status in the footer. |
-| SoL-Pi v2 | Available on demand. Normal sessions keep the selected model and use Pi's native context management. |
+| SoL-Pi v2 | Active in the parent session. Sol writes compaction summaries. The upstream policy can hand work off to Luna and return it to Sol. |
 | pi-subagents | Scout, worker, and researcher use Luna. Oracle, reviewer, and evidence auditor use Astra. Oracle uses the parent conversation. Research and evidence-audit children have direct Web tools. Use `/parallel-research`, `/parallel-review`, or `/review-loop` to start a workflow. |
 | pi-web-access | Exposes Web tools on demand through Code Mode. Search uses Luna, URL fetch uses direct HTTP, and optional summaries use Sol. |
 | Ponytail | Applies the upstream `full` policy in the main session and worker sessions by default. Use `/ponytail` to change the main session mode and `/skill:ponytail-review` or `/skill:ponytail-audit` for a focused review. |
@@ -57,14 +92,6 @@ done
 | pi-context-view | `/context usage` shows the breakdown. After the first request, `/context injections` shows the effective prompt and tool definitions. |
 | pi-btw | `/btw` opens a side conversation with Luna at `medium`. The side pane keeps the main session in view on wide terminals. |
 | pi-powerline-footer | Shows account status, branch, context, and cache-hit rates for the session and last request. Git polling checks the branch only. |
-| pstack | Explicit skills for code investigation, test-driven development, benchmark design, and creating or maintaining a project formal-verification skill. |
+| pstack | Poteto Mode, its playbooks, and task-specific skills load on demand. The image supplies its OpenAI model settings. |
 
-The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests, SoL-Pi, and the TLC checksum. `settings.json` pins the npm packages and the pstack Git revision.
-
-Sol remains the primary model for integrating work and checking results. The shipped pstack and Ponytail skills supply task-specific guidance, and the `pi-subagents` profiles set the role models.
-
-Use `/skill:how`, `/skill:why`, `/skill:tdd`, or `/skill:benchmark-checklist` to run a pstack workflow. Use `/skill:create-formal-verification-skill` when a project needs a reusable verification workflow.
-
-`/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, provide the corresponding Lean toolchain. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
-
-Add `-e /opt/sol-pi/v2/pi` to the Pi command for a separate opt-in session. With Sol, SoL-Pi can hand work to Luna and use summaries for earlier context.
+The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests, SoL-Pi, and the TLC checksum. `settings.json` pins the npm packages and the Git revisions for pstack and Matt Pocock's skills.

@@ -27,17 +27,20 @@
     "npm:pi-web-access@0.48.0",
     {
       "source": "git:github.com/backnotprop/pstack@16c0dd4f8ba0b3a56e73216298948df6950f2d55",
+      "skills": ["skills/**/SKILL.md", "!skills/setup-pstack/SKILL.md"]
+    },
+    {
+      "source": "git:github.com/mattpocock/skills@9169c92c5e536f285f006f878095963b4afc675e",
       "skills": [
-        "skills/how/SKILL.md",
-        "skills/why/SKILL.md",
-        "skills/tdd/SKILL.md",
-        "skills/benchmark-checklist/SKILL.md",
-        "skills/create-formal-verification-skill/SKILL.md",
-        "skills/maintain-formal-verification-skill/SKILL.md",
-        "skills/statechart/SKILL.md"
+        "skills/engineering/domain-modeling/SKILL.md",
+        "skills/engineering/grill-with-docs/SKILL.md",
+        "skills/engineering/retro/SKILL.md",
+        "skills/in-progress/loop-me/SKILL.md",
+        "skills/productivity/grilling/SKILL.md",
+        "skills/productivity/writing-for-agents/SKILL.md"
       ]
     },
-    { "source": "/opt/sol-pi/v2/pi", "extensions": [] }
+    "/opt/sol-pi/v2/pi"
   ],
   "powerline": {
     "welcome": false,
