@@ -42,6 +42,9 @@ COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/p
 COPY --chown=agent:agent web-search.json pi-fff.json pi-btw.json /home/agent/.pi/agent/
 COPY --chown=agent:agent pstack-models.md /home/agent/.agents/pstack-models.md
 
+COPY --from=docker.io/mambaorg/micromamba:2.10.0@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198 /bin/micromamba /usr/local/bin/micromamba
+ENV MAMBA_ROOT_PREFIX=/home/agent/.local/share/mamba
+
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     TZ=Asia/Tokyo \

@@ -22,6 +22,28 @@ Start Pi in a fresh sandbox with the OpenAI model selected explicitly.
 env -u OPENAI_API_KEY pi --provider openai --model gpt-6.2-sol
 ```
 
+## Python with micromamba
+
+Build `pstack-micromamba` using the same commands as above. It adds micromamba 2.10.0 and uses the legacy root prefix `/home/agent/.local/share/mamba` for environments and package caches.
+
+Inside the sandbox, create a project environment and run Python in it.
+
+```sh
+micromamba create -y -n dev -c conda-forge python
+micromamba run -n dev python --version
+```
+
+If the project provides an `environment.yml`, create the environment with `micromamba create -y -n dev -f environment.yml`. To run Pi inside the environment, prefix its launch command with `micromamba run -n dev`. For an interactive Bash session, use `eval "$(micromamba shell hook --shell bash)"` and then `micromamba activate dev`. [Micromamba user guide](https://mamba.readthedocs.io/en/latest/user_guide/micromamba.html)
+
+To bring the latest template changes into this branch, run the following from `pstack-micromamba`, then rebuild the image.
+
+```sh
+git fetch origin
+git merge origin/main
+```
+
+For a micromamba release update, change the official image tag and digest together on the Dockerfile's `COPY` line.
+
 ## Use two ChatGPT accounts
 
 In Pi, run `/accounts`, choose **OAuth login → OpenAI**, and save each ChatGPT account with a distinct name. If the browser cannot reach the sandbox callback, paste the full redirect URL into the login prompt. Store the two OAuth profiles in the sandbox's Pi home. [pi-accounts documentation](https://pi.dev/packages/@narumitw/pi-accounts).
