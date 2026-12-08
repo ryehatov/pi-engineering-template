@@ -1,41 +1,50 @@
-# Pi engineering template — pstack-claude
+# Pi engineering template
 
-A Docker Sandbox image with Pi, the official [pstack-claude](https://github.com/michael-denyer/pstack-claude) Pi package, SoL-Pi, and focused engineering utilities.
+A Docker Sandbox image for [Pi](https://pi.dev/) with ChatGPT Pro, selected [pstack](https://github.com/backnotprop/pstack) skills, and [SoL-Pi v2](https://github.com/NVlabs/SoL-Pi/tree/sol-pi-v2-exp/v2/pi).
 
-## Architecture
+## Build and start
 
-- **Pi 1.4.0** owns sessions, native model providers, authentication, and tool execution.
-- **pstack-claude** (pinned Git commit) owns Poteto Mode, 65 shared skills, automatic task routing, and the native Pi `agent` tools. Its extension runs child Pi RPC processes, provides background completion notices, optional worktree isolation, agent messaging, questions, and `/loop`.
-- **SoL-Pi** optimizes tool observations and parent context. It is not an agent scheduler.
-- **pi-claude-code** routes Claude model traffic through the official Claude Code CLI. Pi retains tool execution and agent orchestration; Claude Code owns its own subscription login.
-- **Other extensions** provide search, inspection, and UI.
+Install [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/install/) and a Docker engine that can build and save images. Run these commands from the template checkout.
 
-The old `@zenspc/pi-pstack`, `pi-subagents`, and post-install patch are deliberately removed. There is one owner for child-agent orchestration. The Claude Code CLI is installed as a model transport, not an additional orchestrator. No template-wide `AGENTS.md` is installed.
+```sh
+image="local/pi-engineering:$(git rev-parse --short HEAD)"
+docker build -t "$image" .
+docker image save -o pi-engineering.tar "$image"
+sbx template load pi-engineering.tar
+sbx run --pull never --template "$image" shell /path/to/project
+```
 
-## Model routing
+In the sandbox, start Pi with `env -u OPENAI_API_KEY pi`. Run `/login openai` and select **Sign in with ChatGPT**. If the browser cannot reach the sandbox callback, paste the full redirect URL into the Pi login prompt. Start with a fresh sandbox to use the image's package and credential configuration. Keep API-key bindings and other provider credentials out of this sandbox. [Pi subscription authentication](https://docs.pi.dev/latest/subscriptions).
 
-`settings.json` selects `openai/gpt-6.1-sol` with `xhigh` reasoning for the parent. `pstack-models.md` is copied to `~/.pi/agent/pstack-models.md`. The pstack extension reads it directly, including after compaction. The committed panel is `opus` (Sol), `fable` (Astra), `sonnet` (Claude Opus via `claude-code`), and `haiku` (Claude Sonnet via `claude-code`). These are pstack aliases, not provider model names; Claude panel entries use `high` effort.
+After login, check that the credential type is `oauth` and the three configured models are available.
 
-These are explicit model IDs, not automatic availability checks. The Claude Code models are discovered from the installed CLI; both model IDs must be listed under provider `claude-code` and pass an authenticated smoke test. There is no silent provider substitution. Direct `anthropic/*` OAuth requests previously failed with an extra-usage HTTP 400; this profile routes Claude reviewers through the separate CLI-backed provider instead. The bridge is experimental. Its usage-credit guard stops automatic continuation after detecting overage, but **cannot reverse an already charged request or block every future independent call**. See [operations](docs/operations.md#claude-code-subscription-transport).
+```sh
+pi auth check --provider openai --json
+pi --list-models 'openai/gpt-6'
+pi list
+```
 
-## Docker Sandbox and Claude login
+For live qualification, send a short prompt to each configured model. Each request uses plan quota.
 
-Docker Sandbox can inject `ANTHROPIC_API_KEY=proxy-managed` into each command execution. Claude Code prefers an API key over its subscription login, and `pi-claude-code` rejects an inherited nonempty API key. The Docker image therefore keeps a **minimal** shim for `pi` and `claude`: `unset ANTHROPIC_API_KEY`, then execute the installed tool. An image-wide Docker `ENV` is insufficient when Sandbox overrides it at execution time.
+```sh
+for model in gpt-6.2-sol gpt-6.2-astra gpt-6-luna; do
+  env -u OPENAI_API_KEY pi --print --no-session --no-tools \
+    --model "openai/$model" 'Reply with OK.'
+done
+```
 
-The shim does not modify other environment variables, check proxy modes, inspect the bridge's local HTTP relay, or change Claude's config location. Existing `~/.claude` credentials remain in use. Run `claude auth status`; log in with `claude auth login` only if needed. A separate `apiKeyHelper` in Claude settings or a host-side API-key binding can still affect billing; inspect the effective account with Claude Code `/status` before using paid models. See [operations](docs/operations.md#docker-sandbox-credential-isolation).
+## Configuration
 
-## Build and use
+| Component | Default behavior |
+| --- | --- |
+| Pi 1.8.0 | GPT-6.2 Sol at `xhigh`. Project package trust and idle cache warming are disabled. |
+| SoL-Pi v2 | Uses GPT-6 Luna for hand-off, judgment, and summarization via the same OpenAI login. Starts checking for a hand-off after ten model calls. |
+| pi-subagents 0.90.0 | Delegates to the built-in agents on demand. Scout uses GPT-6 Luna, worker uses GPT-6.2 Sol, and reviewer uses GPT-6.2 Astra. The child model scope is OpenAI GPT. |
+| pi-web-access 0.48.0 | Exposes web tools on demand through native Code Mode. Search uses GPT-6 Luna and URL fetch uses direct HTTP. |
+| pstack | Explicit skills for code investigation, test-driven development, benchmark design, and creating or maintaining a project formal-verification skill. |
 
-~~~sh
-node scripts/verify-template.mjs
-node --test scripts/*.test.mjs
-docker build -t pi-engineering-template:pstack-claude .
-~~~
+The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests and both Git dependencies. `settings.json` pins the Pi packages. SoL-Pi is installed from the `v2/pi` directory of the pinned `sol-pi-v2-exp` revision.
 
-Log in with `/login openai`; as user `agent` inside the sandbox run `claude auth login` and check `claude auth status`. Do not use `/login anthropic` for the `claude-code` provider. In Pi, confirm `/claude-code-status` and `pi --list-models claude-code`. The pstack session hook automatically routes nontrivial tasks to Poteto Mode. You can invoke a skill explicitly using `/skill:poteto-mode`, `/skill:interrogate`, or `/skill:setup-pstack`. Check child execution with `/pstack-agents`.
+Use `/skill:how`, `/skill:why`, `/skill:tdd`, or `/skill:benchmark-checklist` to run a pstack workflow. Use `/skill:create-formal-verification-skill` when a project needs a reusable verification workflow. Ask Pi to delegate a review or research task when an independent child context helps. Keep the review and implementation in separate worktrees if both can make edits.
 
-On a persistent Pi home migrated from an older image, remove any registered `@zenspc/pi-pstack`, `pi-subagents`, and `@narumitw/pi-goal` packages. Remove the obsolete `~/.pi/agent/pi-goal.json` after checking for local changes. A clean image needs no migration command. For persistent homes, update the pstack model sheet and ensure the CLI subscription state is persisted under the same `agent` user (e.g., via a dedicated Claude configuration mount). Never embed tokens in the image.
-
-The Dockerfile installs pinned packages before copying configurable files. `scripts/merge-pi-settings.mjs` preserves the package registrations written by `pi install` while applying managed settings. Changing models, skills, or other configuration therefore does not invalidate the dependency-install layer.
-
-See [operations](docs/operations.md) for live smoke checks and [model policy](docs/model-policy.md) for security and cost boundaries. Static validation is not evidence that the full Docker image or authenticated models work.
+Pi's model scope controls startup and model cycling. Keep the sandbox's credential store limited to the OpenAI OAuth login. SoL-Pi's dollar estimates use API list prices. Pro measures usage against the account's plan quota.

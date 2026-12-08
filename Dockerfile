@@ -1,98 +1,58 @@
-ARG BASE_IMAGE=docker/sandbox-templates:shell-docker@sha256:d86a6cdc105a1b299667a20c40bcf8d0584e56f21d44490a0737bb1baeb44299
+ARG BASE_IMAGE=docker.io/sbx/shell-docker-image:latest@sha256:480af6c875caf621f38003f9c64abb2b52c85b0f60f215eb36387ed5109ad4b9
+ARG NODE_IMAGE=docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+FROM ${NODE_IMAGE} AS node
 FROM ${BASE_IMAGE}
 
 USER root
 
 RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      build-essential \
-      tzdata \
+ && apt-get install -y --no-install-recommends fd-find \
  && rm -rf /var/lib/apt/lists/*
 
-ARG PI_VERSION=1.4.0
-ARG BUN_VERSION=1.4.3
-ARG CLAUDE_CODE_VERSION=2.1.308
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-# Pi 1.4.0 and pi-claude-code require Node >=22.19.0. Fail on older base images.
-RUN node -e 'const [major,minor]=process.versions.node.split(".").map(Number); if(major<22 || (major===22 && minor<19)) throw new Error("pi-claude-code requires Node >=22.19.0")'
-
-RUN npm install -g --ignore-scripts \
-    "@earendil-works/pi-coding-agent@${PI_VERSION}" \
- && npm install -g "bun@${BUN_VERSION}" \
- && bun --version \
- && npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
- && claude --version
-
-# Docker Sandbox may reinject ANTHROPIC_API_KEY for every exec.
-# Clear only that variable when Pi or Claude Code starts.
-COPY --chmod=755 scripts/pstack-auth-launcher.sh /usr/local/libexec/pstack-auth-launcher
-RUN set -eu; \
-    for tool in pi claude; do \
-      binary="$(command -v "$tool")"; \
-      test -x "$binary"; \
-      test ! -e "$binary.pstack-upstream"; \
-      mv "$binary" "$binary.pstack-upstream"; \
-      ln -s /usr/local/libexec/pstack-auth-launcher "$binary"; \
-    done
+# sol-pi-v2-exp's root package is v1. Pi loads the v2/pi subdirectory.
+ARG SOL_PI_REF=79550de06938016712f8f3674543d8f1fdaf7521
+RUN git init -q /opt/sol-pi \
+ && git -C /opt/sol-pi fetch -q --depth=1 https://github.com/NVlabs/SoL-Pi.git "${SOL_PI_REF}" \
+ && git -C /opt/sol-pi checkout -q --detach FETCH_HEAD \
+ && rm -rf /opt/sol-pi/.git
 
 USER agent
 
-RUN mkdir -p /home/agent/.pi/agent/extensions /home/agent/.pi/agent/skills
+ARG PI_VERSION=1.8.0
+RUN npm install -g --ignore-scripts --no-audit --no-fund "@earendil-works/pi-coding-agent@${PI_VERSION}"
 
-ARG PI_ACCOUNTS_VERSION=0.53.2
-ARG PONYTAIL_VERSION=5.3.2
-ARG PI_WEB_ACCESS_VERSION=0.44.0
-ARG PI_LENS_VERSION=4.4.4
-ARG PI_FFF_VERSION=0.11.0
-ARG PI_CONTEXT_VIEW_VERSION=0.7.2
-ARG PI_POWERLINE_FOOTER_VERSION=0.20.2
-ARG PI_REWIND_HOOK_VERSION=1.8.7
-ARG PI_BTW_VERSION=0.62.0
+ARG PSTACK_REF=16c0dd4f8ba0b3a56e73216298948df6950f2d55
+RUN git init -q /tmp/pstack \
+ && git -C /tmp/pstack fetch -q --depth=1 https://github.com/backnotprop/pstack.git "${PSTACK_REF}" \
+ && git -C /tmp/pstack checkout -q --detach FETCH_HEAD \
+ && mkdir -p /home/agent/.pi/agent/skills/pstack \
+ && cd /tmp/pstack \
+ && cp -R LICENSE skills/how skills/why skills/tdd skills/benchmark-checklist \
+      skills/create-formal-verification-skill skills/maintain-formal-verification-skill \
+      skills/statechart /home/agent/.pi/agent/skills/pstack/ \
+ && cd / \
+ && rm -rf /tmp/pstack
 
-# Official pstack-claude pinned by an immutable Git commit.
-ARG PSTACK_CLAUDE_REF=903e7385382389806c59d6989b6274e24165082b
+COPY --chown=agent:agent settings.json /home/agent/.pi/agent/settings.json
+RUN node -e '\
+    const { execFileSync } = require("node:child_process"); \
+    const { packages } = require("/home/agent/.pi/agent/settings.json"); \
+    for (const entry of packages) { \
+      const source = entry.source ?? entry; \
+      if (source.startsWith("npm:")) execFileSync("pi", ["install", source], { stdio: "inherit" }); \
+    }'
 
-# Pi provider bridge through the official Claude Code CLI.
-ARG PI_CLAUDE_CODE_REF=70abb65186592ca788b29b3db22c3160d629c41f
-
-# Official SoL-Pi pinned by an immutable Git commit.
-ARG SOL_PI_REF=219568034fa54ed121ede80961655e33dfb9d0e3
-
-RUN pi install "npm:@narumitw/pi-accounts@${PI_ACCOUNTS_VERSION}" \
- && pi install "git:github.com/michael-denyer/pstack-claude@${PSTACK_CLAUDE_REF}" \
- && test -f /home/agent/.pi/agent/git/github.com/michael-denyer/pstack-claude/plugins/pstack/pi/index.ts \
- && pi install "git:github.com/earendil-works/pi-claude-code@${PI_CLAUDE_CODE_REF}" \
- && test -f /home/agent/.pi/agent/git/github.com/earendil-works/pi-claude-code/src/index.ts \
- && pi install "npm:@dietrichgebert/ponytail@${PONYTAIL_VERSION}" \
- && pi install "npm:pi-web-access@${PI_WEB_ACCESS_VERSION}" \
- && pi install "npm:pi-lens@${PI_LENS_VERSION}" \
- && pi install "npm:@ff-labs/pi-fff@${PI_FFF_VERSION}" \
- && pi install "npm:pi-context-view@${PI_CONTEXT_VIEW_VERSION}" \
- && pi install "npm:pi-powerline-footer@${PI_POWERLINE_FOOTER_VERSION}" \
- && pi install "npm:pi-rewind-hook@${PI_REWIND_HOOK_VERSION}" \
- && pi install "npm:@narumitw/pi-btw@${PI_BTW_VERSION}" \
- && pi install "git:github.com/NVlabs/SoL-Pi@${SOL_PI_REF}"
-
-# Installed package declarations belong to Pi. Keep dependency installation
-# before the configurable settings and skills so ordinary edits hit the cache.
-COPY --chown=agent:agent scripts/merge-pi-settings.mjs /tmp/merge-pi-settings.mjs
-COPY --chown=agent:agent settings.json /tmp/pi-template-settings.json
-RUN node /tmp/merge-pi-settings.mjs \
-      /tmp/pi-template-settings.json \
-      /home/agent/.pi/agent/settings.json \
- && rm /tmp/merge-pi-settings.mjs /tmp/pi-template-settings.json
-
-COPY --chown=agent:agent pstack-models.md /home/agent/.pi/agent/pstack-models.md
-COPY --chown=agent:agent sol-pi.json /home/agent/.pi/agent/sol-pi.json
-COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/pi-context-view.json
+COPY --chown=agent:agent subagent-config.json /home/agent/.pi/agent/extensions/subagent/config.json
 COPY --chown=agent:agent web-search.json /home/agent/.pi/agent/web-search.json
-COPY --chown=agent:agent pi-btw.json /home/agent/.pi/agent/pi-btw.json
-COPY --chown=agent:agent pi-fff.json /home/agent/.pi/agent/pi-fff.json
 
-# Project skill add-ons. pstack-claude's 65 skills load from its own Pi package.
-COPY --chown=agent:agent skills/ /home/agent/.pi/agent/skills/
-
-ENV LANG=C.UTF-8
-ENV LC_ALL=C.UTF-8
-ENV TZ=Asia/Tokyo
-ENV POWERLINE_NERD_FONTS=1
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Asia/Tokyo \
+    SOLPI_HANDOFF_MODEL=openai/gpt-6-luna \
+    SOLPI_JUDGE_MODEL=openai/gpt-6-luna \
+    SOLPI_SUMMARY_MODEL=openai/gpt-6-luna

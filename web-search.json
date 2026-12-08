@@ -1,26 +1,11 @@
 {
-  "toolActivation": "auto",
-  "toolExposure": "direct",
-  "workflow": "none",
-  "searchRouting": {
-    "providers": [
-      "openai",
-      "exa"
-    ],
-    "useCurrentModel": true,
-    "fallbackOn": [
-      "unsupported",
-      "transient",
-      "quota",
-      "network",
-      "invalid-response"
-    ]
-  },
-  "fetchContent": {
-    "domainPolicy": {
-      "deny": [
-        "127.0.0.1"
-      ]
-    }
-  }
+  "toolActivation": "none",
+  "toolExposure": "deferred",
+  "openaiSearchProviders": ["openai"],
+  "openaiUseProviderBaseUrl": true,
+  "openaiSearchModel": "gpt-6-luna",
+  "webSearch": { "allowedProviders": ["openai"] },
+  "searchRouting": { "providers": ["openai"] },
+  "fetchRouting": { "providers": ["http"] },
+  "fetch": { "allowedModes": ["readable", "raw"] }
 }

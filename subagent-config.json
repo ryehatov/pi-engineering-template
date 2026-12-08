@@ -1,0 +1,7 @@
+{
+  "toolDescriptionMode": "compact",
+  "toolActivation": "auto",
+  "disabledFeatures": ["session-sharing", "missions"],
+  "missions": { "enabled": false },
+  "scheduledRuns": { "enabled": false }
+}

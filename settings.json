@@ -1,39 +1,24 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "openai",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "xhigh",
+  "enabledModels": ["openai/gpt-6.2-sol", "openai/gpt-6.2-astra", "openai/gpt-6-luna"],
   "defaultProjectTrust": "never",
-  "showLastPrompt": true,
-  "powerline": {
-    "preset": "default",
-    "placement": "below",
-    "welcome": false,
-    "separator": "powerline-thin",
-    "layout": {
-      "left": ["model", "thinking", "path", "git", "queue"],
-      "right": ["context_pct", "cache_read"],
-      "secondary": ["extension_statuses"]
-    },
-    "model": {
-      "display": "qualified",
-      "showThinkingLevel": false
-    },
-    "path": {
-      "mode": "abbreviated",
-      "maxLength": 30
-    },
-    "git": {
-      "showBranch": true,
-      "showStaged": true,
-      "showUnstaged": true,
-      "showUntracked": true,
-      "polling": "branch",
-      "hostIcon": true
-    },
-    "context": { "format": "percent" },
-    "cache_read": { "format": "both" }
-  },
+  "cacheWarming": "off",
   "defaultTools": ["+codemode"],
-  "codemode": { "mode": "on" }
+  "codemode": { "mode": "on" },
+  "packages": [
+    { "source": "npm:pi-subagents@0.90.0", "prompts": [], "skills": [] },
+    "npm:pi-web-access@0.48.0",
+    "/opt/sol-pi/v2/pi"
+  ],
+  "subagents": {
+    "modelScope": { "enforce": true, "strict": true, "allow": ["openai/gpt-*"] },
+    "agentOverrides": {
+      "scout": { "model": "openai/gpt-6-luna", "thinking": "medium" },
+      "worker": { "model": "openai/gpt-6.2-sol", "thinking": "high" },
+      "reviewer": { "model": "openai/gpt-6.2-astra", "thinking": "high" }
+    }
+  }
 }
