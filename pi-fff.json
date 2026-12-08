@@ -1,5 +1,4 @@
 {
-  "mode": "tools-and-ui",
   "enableHomeDirScanning": false,
   "followSymlinks": false
 }

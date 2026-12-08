@@ -51,9 +51,9 @@ Open Pi in the project directory. Give `/poteto-mode` a specific goal and an obs
 /poteto-mode Fix duplicate notifications after retry. Reproduce the bug, keep the API unchanged, and verify that the focused tests pass.
 ```
 
-1. Pi reads pstack's Poteto Mode and opens the playbook for the task. For a bug, it reproduces the failure and traces the cause before editing. For a feature or refactor, it identifies the affected interfaces and the checks that will show the change works.
-2. The parent session owns the change. It can delegate local investigation or routine work to Luna, scoped implementation to Sol, and design or review to Astra. The parent reviews the diff and runs the acceptance check against the changed artifact.
-3. Read the result and the verification evidence. Send a follow-up in the same session to refine the change or check another case.
+1. Pi selects the playbook. Reproduce a bug before editing, measure the baseline for a performance change, or prototype an uncertain design before choosing it.
+2. The parent session owns the change. It can delegate investigation or routine work to Luna, implementation to Sol, and design or review to Astra. For parallel edits, start from a clean Git checkout and give each writer its own worktree.
+3. Exercise the changed artifact through its real entry point. Use the same input or workload for before-and-after checks. Report the command and result, or the request, trace, or screenshot that shows the behavior. [pstack verification guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/06-verify-and-ship.md)
 
 `/poteto-mode` connects the upstream playbooks to `pi-subagents` and the bundled OpenAI model settings. When several designs are viable, the Arena playbook compares Sol and Astra candidates in separate worktrees against the same checks. The parent selects the result. [Poteto Mode playbooks](https://github.com/backnotprop/pstack/tree/16c0dd4f8ba0b3a56e73216298948df6950f2d55/skills/poteto-mode/playbooks)
 
@@ -62,15 +62,16 @@ Use individual skills for narrower tasks.
 | Task | Pi command |
 | --- | --- |
 | Trace behavior or find the reason for a past change | `/skill:how`, `/skill:why` |
-| Reproduce a bug with a test or plan a benchmark | `/skill:tdd`, `/skill:benchmark-checklist` |
+| Reproduce a bug with a test or validate a measured change | `/skill:tdd`, `/skill:benchmark-checklist` |
+| Set up or update a reusable check of the running app | `/skill:create-verification-skill`, `/skill:maintain-verification-skill` |
 | Model a state machine or set up project-specific verification | `/skill:statechart`, `/skill:create-formal-verification-skill` |
 | Resolve unclear requirements or domain terms | `/skill:grill-with-docs`, `/skill:grilling`, `/skill:domain-modeling` |
-| Turn a session lesson into reusable documentation | `/skill:retro`, `/skill:writing-for-agents` |
+| Fix a recurring mistake or keep a lesson that will help later work | `/skill:correct`, `/skill:retro`, `/skill:writing-for-agents` |
 | Define a repeatable workflow or run a bounded review and fix cycle | `/skill:loop-me`, `/review-loop` |
 
 `/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, provide the corresponding Lean toolchain. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
 
-For recurring checks, add `-e npm:@getpie/pi-loop@0.0.7` to the same Pi launch command. The first load downloads the extension. In that session, give `/loop` an interval, a check, and a stop condition.
+Run the check once before putting it on a timer. For recurring checks, add `-e npm:@getpie/pi-loop@0.0.7` to the same Pi launch command. The first load downloads the extension. Give `/loop` an interval, a check, and a stop condition. For longer unattended work, use `/skill:show-me-your-work` to keep an evidence trail.
 
 ```text
 /loop 5m Run the focused tests and report the result. Delete this loop when the tests pass.
