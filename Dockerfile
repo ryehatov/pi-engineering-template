@@ -16,6 +16,12 @@ ADD --checksum=sha256:0d314f3cab30da770328e1b8c84ab89bb308e56dbc26a85ac82429ff02
 FROM zig-${TARGETARCH} AS zig-tools
 FROM scratch AS zlint-source
 ADD https://github.com/DonIsaac/zlint.git#b71f285733cbf51ae8a8d8bb6f68cea034e053ba /
+ADD --checksum=sha256:93147d86a4d3b9773e1df066291d7ec7b4345037c5dab196138ba579f2cc87aa \
+    https://codeload.github.com/DonIsaac/smart-pointers/tar.gz/refs/tags/v0.0.5 /archives/smart-pointers.tar.gz
+ADD --checksum=sha256:f1cbb5ce1a749d6fd1293c64fd6dd5c406773350422b680a064fe9bff36a4c69 \
+    https://codeload.github.com/DonIsaac/chameleon/tar.gz/2741867d7aa2f85b53f5a72a9682233c2825704e /archives/chameleon.tar.gz
+ADD --checksum=sha256:71f5daf817a9e2a520fb96f8b6c68f441ce525f2dc5dcb094eb592ca748737d3 \
+    https://codeload.github.com/dimdin/zig-recover/tar.gz/c4f7c8b136546be52643f307aacf47495f976559 /archives/recover.tar.gz
 
 FROM ${NODE_IMAGE} AS node
 FROM ${BASE_IMAGE}
@@ -27,16 +33,24 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=from=zig-tools,target=/mnt/zig-tools \
-    mkdir -p /opt/zig \
+    mkdir -p /opt/zig /opt/zls \
  && tar --no-same-owner -xJf /mnt/zig-tools/zig.tar.xz -C /opt/zig --strip-components=1 \
  && ln -s /opt/zig/zig /usr/local/bin/zig \
- && tar --no-same-owner -xJf /mnt/zig-tools/zls.tar.xz -C /usr/local/bin zls \
+ && tar --no-same-owner -xJf /mnt/zig-tools/zls.tar.xz -C /opt/zls zls LICENSE \
+ && ln -s /opt/zls/zls /usr/local/bin/zls \
  && zig version && zls --version
 
-RUN --mount=from=zlint-source,target=/tmp/zlint,rw --mount=type=cache,target=/root/.cache/zig \
+RUN --network=none --mount=from=zlint-source,target=/tmp/zlint,rw --mount=type=cache,target=/root/.cache/zig \
     cd /tmp/zlint \
- && ZIG_GLOBAL_CACHE_DIR=/root/.cache/zig zig build --release=safe -Dversion=0.10.0+b71f285 \
+ && export ZIG_GLOBAL_CACHE_DIR=/root/.cache/zig \
+ && for archive in archives/*.tar.gz; do \
+        dir=${archive%.tar.gz}; \
+        tar --no-same-owner -xf "$archive" --one-top-level="$dir" --strip-components=1 \
+        && zig fetch "$dir" || exit 1; \
+    done \
+ && zig build --release=safe -Dcpu=baseline -Dversion=0.10.0+b71f285 \
  && install -m 755 zig-out/bin/zlint /usr/local/bin/zlint \
+ && install -Dm644 LICENSE /usr/local/share/licenses/zlint/LICENSE \
  && zlint --version
 
 ADD --checksum=sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88 --chmod=644 \
