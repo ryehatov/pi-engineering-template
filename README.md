@@ -11,10 +11,10 @@ image="local/pi-engineering:$(git rev-parse --short HEAD)"
 docker build -t "$image" .
 docker image save -o pi-engineering.tar "$image"
 sbx template load pi-engineering.tar
-sbx run --new --pull never --template "$image" shell /path/to/project
+sbx run --name pi-my-project --pull never --template "$image" shell /path/to/project
 ```
 
-Use `sbx ls` to locate an existing sandbox and `sbx run --name NAME` to reattach with its saved OAuth profiles.
+Choose an unused sandbox name to start from the image you just loaded. Use `sbx ls` to find existing sandboxes and `sbx run --name NAME` to reattach with their saved OAuth profiles.
 
 Start Pi in a fresh sandbox with the OpenAI model selected explicitly.
 
