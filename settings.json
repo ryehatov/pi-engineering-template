@@ -9,6 +9,7 @@
   "codemode": { "mode": "on" },
   "packages": [
     "npm:@narumitw/pi-accounts@0.54.10",
+    "npm:@narumitw/pi-lsp@0.49.14",
     "npm:@dietrichgebert/ponytail@5.3.3",
     "npm:@ff-labs/pi-fff@0.11.0",
     "npm:pi-context-view@0.9.1",
