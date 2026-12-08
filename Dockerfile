@@ -48,8 +48,8 @@ RUN node -e '\
     }'
 
 COPY --chown=agent:agent subagent-config.json /home/agent/.pi/agent/extensions/subagent/config.json
-COPY --chown=agent:agent web-search.json /home/agent/.pi/agent/web-search.json
-COPY --chown=agent:agent AGENTS.md /home/agent/.pi/agent/AGENTS.md
+COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/pi-context-view.json
+COPY --chown=agent:agent web-search.json pi-fff.json pi-btw.json /home/agent/.pi/agent/
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \

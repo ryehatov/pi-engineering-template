@@ -20,21 +20,22 @@ Start Pi in a fresh sandbox with the OpenAI model selected explicitly.
 env -u OPENAI_API_KEY pi --provider openai --model gpt-6.2-sol
 ```
 
-Run `/login openai` and select **Sign in with ChatGPT**. If the browser cannot reach the sandbox callback, paste the full redirect URL into the Pi login prompt. Keep API-key bindings and other provider credentials out of this sandbox. [Pi subscription authentication](https://docs.pi.dev/latest/subscriptions).
+## Use two ChatGPT accounts
 
-After login, check that the credential type is `oauth` and the three configured models are available.
+In Pi, run `/accounts`, choose **OAuth login → OpenAI**, and save each ChatGPT account with a distinct name. If the browser cannot reach the sandbox callback, paste the full redirect URL into the login prompt. Store the two OAuth profiles in the sandbox's Pi home. [pi-accounts documentation](https://pi.dev/packages/@narumitw/pi-accounts).
 
 ```sh
-pi auth check --provider openai --json
-pi --list-models 'openai/gpt-6'
-pi list
+env -u OPENAI_API_KEY PI_ACCOUNT=work pi --provider openai --model gpt-6.2-sol
+env -u OPENAI_API_KEY PI_ACCOUNT=personal pi --provider openai --model gpt-6.2-sol
 ```
 
-For live qualification, send a short prompt to each configured model. Each request uses plan quota.
+Replace `work` and `personal` with the saved names. The footer shows the active account. `PI_ACCOUNT` pins the account for the process, including child sessions, and takes precedence when resuming an existing session. Resume a session under its original account. Use `/accounts` without `PI_ACCOUNT` to manage saved accounts and switch an individual session. For work that you intend to delegate, start Pi with the account pinned.
+
+To check access, run a short request with each model under the chosen account. Each request uses plan quota.
 
 ```sh
 for model in gpt-6.2-sol gpt-6.2-astra gpt-6-luna; do
-  env -u OPENAI_API_KEY pi --print --no-session --no-tools \
+  env -u OPENAI_API_KEY PI_ACCOUNT=work pi --print --no-session --no-tools \
     --model "openai/$model" 'Reply with OK.'
 done
 ```
@@ -44,15 +45,21 @@ done
 | Component | Default behavior |
 | --- | --- |
 | Pi 1.8.0 | GPT-6.2 Sol at `xhigh`. Project package trust and idle cache warming are disabled. |
+| pi-accounts | Saves both OpenAI OAuth profiles and exposes the active account in the footer. |
 | SoL-Pi v2 | Uses GPT-6 Luna for hand-off, judgment, and summarization via the same OpenAI login. Starts checking for a hand-off after ten model calls. |
-| pi-subagents 0.90.0 | Scout and worker use GPT-6 Luna for routine tasks. Oracle and reviewer use GPT-6.2 Astra for independent assessment. The child model scope is OpenAI GPT. |
-| pi-web-access 0.48.0 | Exposes web tools on demand through native Code Mode. Search uses GPT-6 Luna and URL fetch uses direct HTTP. |
+| pi-subagents | Scout and worker use Luna. Oracle and reviewer use Astra. Ask for a specific role or run `/gather-context-and-clarify`, `/parallel-review`, or `/review-loop`. |
+| pi-web-access | Exposes web tools on demand through Code Mode. Search uses Luna and URL fetch uses direct HTTP. |
+| Ponytail | Applies the upstream `full` policy by default. Use `/ponytail` to change modes and `/skill:ponytail-review` or `/skill:ponytail-audit` for a focused review. |
+| pi-fff | Provides indexed `find`, `grep`, and `@` completion in the main Pi session. It skips indexing when launched from the home directory. Use `rg -F` for exact literal matching. |
+| pi-context-view | `/context usage` shows the breakdown. After the first request, `/context injections` shows the effective prompt and tool definitions. |
+| pi-btw | `/btw` opens a side conversation with Luna at `medium`. The side pane keeps the main session in view on wide terminals. |
+| pi-powerline-footer | Shows the active account, branch, context, and cache reads for the session and last request. Git polling checks the branch only. |
 | pstack | Explicit skills for code investigation, test-driven development, benchmark design, and creating or maintaining a project formal-verification skill. |
 
 The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests and both Git dependencies. `settings.json` pins the Pi packages. SoL-Pi is installed from the `v2/pi` directory of the pinned `sol-pi-v2-exp` revision.
 
-Sol owns the design, integration, and acceptance checks. [The workflow](AGENTS.md) applies Lauren Tan's pstack principles on delegation, subtraction, and verification through Pi's built-in session context and `pi-subagents`. [Poteto mode](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/skills/poteto-mode/SKILL.md).
+Sol remains the primary model for integrating work and checking results. The shipped pstack and Ponytail skills supply task-specific guidance, and the `pi-subagents` profiles set the role models.
 
 Use `/skill:how`, `/skill:why`, `/skill:tdd`, or `/skill:benchmark-checklist` to run a pstack workflow. Use `/skill:create-formal-verification-skill` when a project needs a reusable verification workflow.
 
-Pi's model scope controls startup and model cycling. Keep the sandbox's credential store limited to the OpenAI OAuth login. SoL-Pi's dollar estimates use API list prices. Pro measures usage against the account's plan quota.
+SoL-Pi's dollar estimates use API list prices. Pro usage counts against the selected account's plan quota.

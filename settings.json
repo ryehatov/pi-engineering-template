@@ -3,17 +3,39 @@
   "defaultProvider": "openai",
   "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "xhigh",
-  "enabledModels": ["openai/gpt-6.2-sol", "openai/gpt-6.2-astra", "openai/gpt-6-luna"],
   "defaultProjectTrust": "never",
   "cacheWarming": "off",
   "defaultTools": ["+codemode"],
   "codemode": { "mode": "on" },
   "packages": [
-    { "source": "npm:pi-subagents@0.90.0", "prompts": [], "skills": [] },
+    "npm:@narumitw/pi-accounts@0.54.10",
+    "npm:@dietrichgebert/ponytail@5.3.3",
+    "npm:@ff-labs/pi-fff@0.11.0",
+    "npm:pi-context-view@0.9.1",
+    "npm:@narumitw/pi-btw@0.65.0",
+    "npm:pi-powerline-footer@0.22.0",
+    {
+      "source": "npm:pi-subagents@0.90.0",
+      "prompts": ["prompts/gather-context-and-clarify.md", "prompts/parallel-review.md", "prompts/review-loop.md"],
+      "skills": []
+    },
     "npm:pi-web-access@0.48.0",
     "/opt/sol-pi/v2/pi"
   ],
+  "powerline": {
+    "welcome": false,
+    "separator": "ascii",
+    "layout": {
+      "left": ["custom:accounts", "model", "thinking", "path", "git"],
+      "right": ["context_pct", "cache_read"],
+      "secondary": ["queue", "extension_statuses"]
+    },
+    "customItems": [{ "id": "accounts" }],
+    "git": { "polling": "branch" },
+    "cache_read": { "format": "session-request" }
+  },
   "subagents": {
+    "defaultSubagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@narumitw/pi-accounts/dist/index.ts"],
     "modelScope": { "enforce": true, "strict": true, "allow": ["openai/gpt-*"] },
     "agentOverrides": {
       "scout": { "model": "openai/gpt-6-luna", "thinking": "low", "output": false },
