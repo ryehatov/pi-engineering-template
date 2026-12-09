@@ -16,10 +16,10 @@ sbx run --name pi-my-project --pull never --template "$image" shell /path/to/pro
 
 Choose an unused sandbox name to start from the image you just loaded. Use `sbx ls` to find existing sandboxes and `sbx run --name NAME` to reattach with their saved OAuth profiles.
 
-Start Pi in a fresh sandbox with the OpenAI model selected explicitly.
+Start Pi in a fresh sandbox with the OpenAI Codex (legacy) provider selected explicitly.
 
 ```sh
-env -u OPENAI_API_KEY pi --provider openai --model gpt-6.2-sol
+env -u OPENAI_API_KEY pi --provider openai-codex --model gpt-6.2-sol
 ```
 
 ## Python with micromamba
@@ -46,24 +46,24 @@ For a micromamba release update, change the official image tag and digest togeth
 
 ## Use two ChatGPT accounts
 
-In Pi, run `/accounts`, choose **OAuth login → OpenAI**, and save each ChatGPT account with a distinct name. If the browser cannot reach the sandbox callback, paste the full redirect URL into the login prompt. Store the two OAuth profiles in the sandbox's Pi home. [pi-accounts documentation](https://pi.dev/packages/@narumitw/pi-accounts).
+In Pi, run `/accounts`, choose **OAuth login → OpenAI Codex (legacy)**, and save the ChatGPT Pro account as `pro` and the ChatGPT Business account as `business`. If the browser cannot reach the sandbox callback, paste the full redirect URL into the login prompt. Store the two OAuth profiles in the sandbox's Pi home. [pi-accounts documentation](https://pi.dev/packages/@narumitw/pi-accounts).
 
 ```sh
-profile=work
-env -u OPENAI_API_KEY PI_ACCOUNT="$profile" pi --provider openai --model gpt-6.2-sol \
+profile=pro
+env -u OPENAI_API_KEY PI_ACCOUNT="$profile" pi --provider openai-codex --model gpt-6.2-sol \
   --session-dir "$HOME/.pi/agent/sessions-by-account/$profile$(pwd -P)"
 ```
 
-From the project directory, set `profile` to either saved name. The session directory includes the profile and project path. `PI_ACCOUNT` pins the account for the process, including child sessions, and takes precedence over saved selections on resume. The footer displays `PI_ACCOUNT` for a pinned session and shows named selections made through `/accounts`. A switch through `/accounts` applies only to the current session. Use the pinned launch for delegated work. To resume an older session from the default location, pass `--session FILE` with its original profile.
+From the project directory, set `profile` to `pro` or `business`. The session directory includes the profile and project path. `PI_ACCOUNT` pins the account for the process, including child sessions, and takes precedence over saved selections on resume. The footer displays `PI_ACCOUNT` for a pinned session and shows named selections made through `/accounts`. A switch through `/accounts` applies only to the current session. Use the pinned launch for delegated work. To resume an older session from the default location, pass `--session FILE` with its original profile.
 
 When using the account-specific session directory above, give `/skill:recall` that directory. For a transcript audit with `/skill:show-me-your-work`, give it the current file path from `/session`.
 
-To check access, run a short request with each model under the chosen account. Each request uses plan quota.
+To check access, run a short request with each model under the chosen account. Replace `pro` with `business` to check the other account. Each request uses plan quota.
 
 ```sh
 for model in gpt-6.2-sol gpt-6.2-astra gpt-6-luna; do
-  env -u OPENAI_API_KEY PI_ACCOUNT=work pi --print --no-session --no-tools \
-    --model "openai/$model" 'Reply with OK.'
+  env -u OPENAI_API_KEY PI_ACCOUNT=pro pi --print --no-session --no-tools \
+    --model "openai-codex/$model" 'Reply with OK.'
 done
 ```
 
@@ -108,7 +108,7 @@ pstack's GitHub PR watcher requires Bun. For a CI status check in the sandbox, u
 | Component | Default behavior |
 | --- | --- |
 | Pi 1.8.0 | GPT-6.2 Sol at `xhigh`. Project package trust and idle cache warming are disabled. |
-| pi-accounts | Saves both OpenAI OAuth profiles and exposes account status in the footer. |
+| pi-accounts | Saves both OpenAI Codex (legacy) OAuth profiles and exposes account status in the footer. |
 | SoL-Pi v2 | Active in the parent session. Sol writes compaction summaries. The upstream policy can hand work off to Luna and return it to Sol. |
 | pi-subagents | Scout, worker, and researcher use Luna. Oracle, reviewer, and evidence auditor use Astra. Oracle uses the parent conversation. Research and evidence-audit children have direct Web tools. Use `/parallel-research`, `/parallel-review`, or `/review-loop` to start a workflow. |
 | pi-web-access | Exposes Web tools on demand through Code Mode. Search uses Luna, URL fetch uses direct HTTP, and optional summaries use Sol. |
