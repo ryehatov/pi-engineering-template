@@ -1,6 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "defaultProvider": "openai",
+  "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "xhigh",
   "defaultProjectTrust": "never",
@@ -57,27 +57,27 @@
   },
   "subagents": {
     "defaultExtensions": ["~/.pi/agent/npm/node_modules/@narumitw/pi-accounts"],
-    "modelScope": { "enforce": true, "strict": true, "allow": ["openai/gpt-*"] },
+    "modelScope": { "enforce": true, "strict": true, "allow": ["openai-codex/gpt-*"] },
     "agentOverrides": {
-      "scout": { "model": "openai/gpt-6-luna", "thinking": "low", "output": false },
+      "scout": { "model": "openai-codex/gpt-6-luna", "thinking": "low", "output": false },
       "worker": {
-        "model": "openai/gpt-6-luna",
+        "model": "openai-codex/gpt-6-luna",
         "thinking": "medium",
         "defaultReads": false,
         "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@dietrichgebert/ponytail"]
       },
       "researcher": {
-        "model": "openai/gpt-6-luna",
+        "model": "openai-codex/gpt-6-luna",
         "thinking": "medium",
         "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access"]
       },
       "evidence-auditor": {
-        "model": "openai/gpt-6.2-astra",
+        "model": "openai-codex/gpt-6.2-astra",
         "thinking": "high",
         "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access"]
       },
-      "oracle": { "model": "openai/gpt-6.2-astra", "thinking": "xhigh" },
-      "reviewer": { "model": "openai/gpt-6.2-astra", "thinking": "high" },
+      "oracle": { "model": "openai-codex/gpt-6.2-astra", "thinking": "xhigh" },
+      "reviewer": { "model": "openai-codex/gpt-6.2-astra", "thinking": "high" },
       "claude-code": { "disabled": true },
       "claude-code-writer": { "disabled": true },
       "codex-exec": { "disabled": true },
