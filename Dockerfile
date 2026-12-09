@@ -46,4 +46,4 @@ ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     TZ=Asia/Tokyo \
     TLA2TOOLS=/opt/tla2tools/tla2tools.jar \
-    SOLPI_SUMMARY_MODEL=openai/gpt-6.2-sol
+    SOLPI_SUMMARY_MODEL=openai-codex/gpt-6.2-sol

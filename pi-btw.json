@@ -1,5 +1,5 @@
 {
-  "model": "openai/gpt-6-luna",
+  "model": "openai-codex/gpt-6-luna",
   "thinkingLevel": "medium",
   "rememberThinkingLevelChanges": false,
   "layout": "right-pane",
