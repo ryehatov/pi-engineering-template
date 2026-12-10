@@ -69,13 +69,13 @@ done
 
 ## Develop with pstack
 
-Open Pi in the project directory and give pstack's `/skill:poteto-mode` a goal and an observable acceptance check.
+Open Pi in the project directory and describe what should change. Pi loads the image's global `AGENTS.md` alongside the project's instructions. It directs the lead agent to use Poteto Mode for engineering tasks, including requests written in plain language.
 
 ```text
-/skill:poteto-mode Fix duplicate notifications after retry. Reproduce the bug, keep the API unchanged, and verify that the focused tests pass.
+Fix duplicate notifications after retry. Send the same notification twice with the same request ID and verify that the recipient sees it once.
 ```
 
-pstack loads the playbook and reads the OpenAI role assignments from `~/.agents/pstack-models.md`. Ask for a result you can inspect, such as the same CLI command before and after a fix. [Poteto Mode guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/02-poteto-mode.md) · [Verification guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/06-verify-and-ship.md)
+pstack selects the playbook and reads the role assignments from `~/.agents/pstack-models.md`. The agent uses the current project's checks. When a check is missing, it adds one to that project so you and CI can rerun it. For example, a retry test can drop the first response after delivery, retry the request, and count deliveries. You can still select any skill explicitly. [Poteto Mode guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/02-poteto-mode.md) · [Verification guide](https://github.com/backnotprop/pstack/blob/16c0dd4f8ba0b3a56e73216298948df6950f2d55/docs/guide/06-verify-and-ship.md)
 
 In Pi, pstack's `Task` steps use `pi-subagents`. For parallel edits, start from a clean Git checkout and use the `parallel` workflow with `worktree: true`. For an independent review that runs commands, request an `oracle` with fresh context. [pi-subagents tool reference](https://github.com/nicobailon/pi-subagents/blob/main/docs/tool-reference.md)
 
@@ -117,6 +117,6 @@ pstack's GitHub PR watcher requires Bun. For a CI status check in the sandbox, u
 | pi-context-view | `/context usage` shows the breakdown. After the first request, `/context injections` shows the effective prompt and tool definitions. |
 | pi-btw | `/btw` opens a side conversation with Luna at `medium`. The side pane keeps the main session in view on wide terminals. |
 | pi-powerline-footer | Shows account status, branch, context, and cache-hit rates for the session and last request. Git polling checks the branch only. |
-| pstack | Poteto Mode, its playbooks, and task-specific skills load on demand. The image supplies its OpenAI model settings. |
+| pstack | Poteto Mode is the default workflow for development. Playbooks and task-specific skills load on demand. |
 
 The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests, SoL-Pi, and the TLC checksum. `settings.json` pins the npm packages and the Git revisions for pstack and Matt Pocock's skills.
