@@ -79,7 +79,19 @@ pstack selects the playbook and reads the role assignments from `~/.agents/pstac
 
 In Pi, pstack's `Task` steps use `pi-subagents`. For parallel edits, start from a clean Git checkout and use the `parallel` workflow with `worktree: true`. For an independent review that runs commands, request an `oracle` with fresh context. [pi-subagents tool reference](https://github.com/nicobailon/pi-subagents/blob/main/docs/tool-reference.md)
 
-Use individual skills for narrower tasks.
+### Autonomous development
+
+Start Pi in the target project and enter `/develop`. Pi inspects the project's specification, code, public behavior and existing checks. It implements missing behavior that follows from the specification, fixes failures, and tests opportunities to improve performance and reduce code size. Give the command an objective to build a specific feature.
+
+```text
+/develop Add resumable imports. After interruption, the public CLI must resume and import each record exactly once.
+```
+
+The command starts pi-verified-goal in the current Pi session. pstack routes each phase to its installed playbooks and skills. Pi continues across replies while the session is running. The goal extension runs `./scripts/verify` in the project at completion. Failure returns the output to the agent to continue work. If the entry point is missing, the agent creates it around the native checks and an acceptance test of the real product. The scope of those checks determines what a pass establishes. [Development workflow](autonomous-development.md) · [pi-verified-goal](https://www.npmjs.com/package/pi-verified-goal/v/0.2.0)
+
+Use the native command to choose an existing check or set a budget, for example `/goal --no-audit --verify "npm test" --time 2h --tokens 500k Add resumable imports`. The preset uses executable verification and the current account. Use `/goal status`, `/goal pause` and `/goal resume` to manage the run. Upstream defaults are 30 automatic continuations and a pause after five consecutive continuations without a workspace change in Git. The verifier receives a termination signal after 30 minutes. For longer tests, run the full job and have the acceptance command validate its successful result against the current revision, working tree and inputs. Interrupted, stale and incomplete results must fail.
+
+### Individual skills
 
 | Task | Pi command |
 | --- | --- |
