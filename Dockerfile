@@ -70,7 +70,7 @@ RUN git init -q /opt/sol-pi \
 
 USER agent
 
-ARG PI_VERSION=1.8.0
+ARG PI_VERSION=1.9.0
 RUN --mount=type=cache,target=/home/agent/.npm,uid=1000,gid=1000 \
     npm install -g --ignore-scripts --no-audit --no-fund "@earendil-works/pi-coding-agent@${PI_VERSION}"
 

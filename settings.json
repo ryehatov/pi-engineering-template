@@ -8,13 +8,13 @@
   "defaultTools": ["+codemode", "+grep", "+find"],
   "codemode": { "mode": "on" },
   "packages": [
-    "npm:@narumitw/pi-accounts@0.54.10",
+    "npm:@narumitw/pi-accounts@0.54.11",
     "npm:pi-verified-goal@0.2.0",
     "npm:@narumitw/pi-lsp@0.49.14",
     "npm:@dietrichgebert/ponytail@5.3.3",
     "npm:@ff-labs/pi-fff@0.11.0",
     "npm:pi-context-view@0.9.1",
-    "npm:@narumitw/pi-btw@0.65.0",
+    "npm:@narumitw/pi-btw@0.67.0",
     "npm:pi-powerline-footer@0.22.0",
     {
       "source": "npm:pi-subagents@0.90.0",
@@ -32,7 +32,7 @@
       "skills": ["skills/**/SKILL.md"]
     },
     {
-      "source": "git:github.com/mattpocock/skills@9169c92c5e536f285f006f878095963b4afc675e",
+      "source": "git:github.com/mattpocock/skills@de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "skills": [
         "skills/engineering/domain-modeling/SKILL.md",
         "skills/engineering/grill-with-docs/SKILL.md",
