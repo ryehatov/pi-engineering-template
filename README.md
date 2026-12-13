@@ -22,6 +22,26 @@ Start Pi in a fresh sandbox with the OpenAI Codex (legacy) provider selected exp
 env -u OPENAI_API_KEY pi --provider openai-codex --model gpt-6.2-sol
 ```
 
+## Verify Zig with Zean
+
+The image includes Lean and Lake from Lean 4.35.0, and Zean with an instrumented
+Zig 0.17.1 compiler for AIR capture. It builds Zean from a pinned revision of
+upstream `main` and uses the same Lean toolchain as Zean.
+
+Set your proof project's `lean-toolchain` to `leanprover/lean4:v4.35.0`. In
+`lakefile.lean`, use `require zean from "/opt/zean"` for the Zean Lean
+library. After you configure `client.json` or `zean.json`, run these commands
+from the project directory.
+
+```sh
+zean .
+zean --check
+LEAN_NUM_THREADS=2 lake build
+```
+
+See the upstream client guide for manifests and proof setup.
+[Zean client guide](https://github.com/okcontract/zean/blob/786dc6bf87afe55f49877adf85d7b6c834c107a0/examples/client/README.md)
+
 ## Use two ChatGPT accounts
 
 In Pi, run `/accounts`, choose **OAuth login → OpenAI Codex (legacy)**, and save the ChatGPT Pro account as `pro` and the ChatGPT Business account as `business`. If the browser cannot reach the sandbox callback, paste the full redirect URL into the login prompt. Store the two OAuth profiles in the sandbox's Pi home. [pi-accounts documentation](https://pi.dev/packages/@narumitw/pi-accounts).
@@ -81,7 +101,7 @@ Use the native command to choose an existing check or set a budget, for example 
 | Fix a recurring mistake or keep a lesson that will help later work | `/skill:correct`, `/skill:retro`, `/skill:writing-for-agents` |
 | Define a repeatable workflow or run a bounded review and fix cycle | `/skill:loop-me`, `/review-loop` |
 
-`/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, use Lean v4.34.1 as required by the pinned skill. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
+`/skill:statechart` can run TLA+ checks with the bundled TLC 1.7.4. For Lean proofs, run the project's `lake build` with Lean 4.35.0. The pinned statechart Lean backend requires 4.34.1. To load a repository-local skill you have reviewed, start Pi with `--approve` for that project.
 
 Run the check once before putting it on a timer. For recurring checks, add `-e npm:@getpie/pi-loop@0.0.7` to the same Pi launch command. The first load downloads the extension. Give `/loop` an interval, a check, and a stop condition. For longer unattended work, use `/skill:show-me-your-work` to keep an evidence trail.
 

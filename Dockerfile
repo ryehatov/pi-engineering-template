@@ -6,12 +6,20 @@ ADD --checksum=sha256:3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7
     https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz /zig.tar.xz
 ADD --checksum=sha256:dfa4514e1868803fdf2ae56832c88b9d400094d70ea6bb136b57bcc91af10258 \
     https://github.com/zigtools/zls/releases/download/0.17.0/zls-x86_64-linux.tar.xz /zls.tar.xz
+ADD --checksum=sha256:797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4 \
+    https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz /elan.tar.gz
+ADD --checksum=sha256:7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d \
+    https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux.tar.zst /lean.tar.zst
 
 FROM scratch AS zig-arm64
 ADD --checksum=sha256:a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 \
     https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz /zig.tar.xz
 ADD --checksum=sha256:0d314f3cab30da770328e1b8c84ab89bb308e56dbc26a85ac82429ff02b44873 \
     https://github.com/zigtools/zls/releases/download/0.17.0/zls-aarch64-linux.tar.xz /zls.tar.xz
+ADD --checksum=sha256:bcbd317af7c5b6a14c55cbaa601045f4bd2513ec36ae38cc0764bd894e270695 \
+    https://github.com/leanprover/elan/releases/download/v4.5.0/elan-aarch64-unknown-linux-gnu.tar.gz /elan.tar.gz
+ADD --checksum=sha256:c8f0f8a3920e839718b1343e6781fd80a3e9b1024fbcd7078eb30f54e806b028 \
+    https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux_aarch64.tar.zst /lean.tar.zst
 
 FROM zig-${TARGETARCH} AS zig-tools
 FROM scratch AS zlint-source
@@ -23,13 +31,19 @@ ADD --checksum=sha256:f1cbb5ce1a749d6fd1293c64fd6dd5c406773350422b680a064fe9bff3
 ADD --checksum=sha256:71f5daf817a9e2a520fb96f8b6c68f441ce525f2dc5dcb094eb592ca748737d3 \
     https://codeload.github.com/dimdin/zig-recover/tar.gz/c4f7c8b136546be52643f307aacf47495f976559 /archives/recover.tar.gz
 
+FROM scratch AS zean-source
+ADD https://github.com/okcontract/zean.git#786dc6bf87afe55f49877adf85d7b6c834c107a0 /
+
+FROM scratch AS zig-source
+ADD --keep-git-dir=true https://codeberg.org/ziglang/zig.git#be248cc1fdc3cc654f9ec8ba68514bcb93b204fe /
+
 FROM ${NODE_IMAGE} AS node
-FROM ${BASE_IMAGE}
+FROM ${BASE_IMAGE} AS zig-runtime
 
 USER root
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends fd-find xz-utils \
+ && apt-get install -y --no-install-recommends fd-find xz-utils zstd \
  && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=from=zig-tools,target=/mnt/zig-tools \
@@ -39,6 +53,30 @@ RUN --mount=from=zig-tools,target=/mnt/zig-tools \
  && tar --no-same-owner -xJf /mnt/zig-tools/zls.tar.xz -C /opt/zls zls LICENSE \
  && ln -s /opt/zls/zls /usr/local/bin/zls \
  && zig version && zls --version
+
+FROM zig-runtime AS zean-build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential cmake libclang-22-dev liblld-22-dev llvm-22-dev ninja-build \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=zean-source / /opt/zean/
+RUN --network=none --mount=from=zig-source,target=/mnt/zig-source \
+    cd /opt/zean \
+ && GIT_OPTIONAL_LOCKS=0 zig build -j2 toolchain -Doptimize=safe -- \
+      --zig-tree /mnt/zig-source --bootstrap /opt/zig/zig \
+      --llvm-prefix /usr/lib/llvm-22 --lld-prefix /usr/lib/llvm-22 \
+      --fresh-air --jobs 2 --output /tmp/zean-toolchain \
+ && zig build -j2 standalone -Doptimize=safe -Dtoolchain-report=/tmp/zean-toolchain/report.json --prefix /out
+
+FROM zig-runtime
+
+COPY --from=zean-build /out/bin/zean /usr/local/bin/zean
+COPY --from=zean-source --chown=agent:agent / /opt/zean/
+
+ENV ELAN_HOME=/opt/elan \
+    PATH=/opt/elan/bin:${PATH}
+
+RUN install -d -o agent -g agent /opt/elan
 
 RUN --network=none --mount=from=zlint-source,target=/tmp/zlint,rw --mount=type=cache,target=/root/.cache/zig \
     cd /tmp/zlint \
@@ -62,6 +100,19 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
 USER agent
+
+RUN --network=none --mount=from=zig-tools,target=/mnt/zig-tools \
+    temp_dir="$(mktemp -d)" \
+ && tar -xzf /mnt/zig-tools/elan.tar.gz -C "$temp_dir" elan-init \
+ && "$temp_dir/elan-init" -y --no-modify-path --default-toolchain none \
+ && rm -rf "$temp_dir" \
+ && toolchain="$(cat /opt/zean/lean-toolchain)" \
+ && test "$toolchain" = leanprover/lean4:v4.35.0 \
+ && lean_dir="$ELAN_HOME/toolchains/leanprover--lean4---v4.35.0" \
+ && mkdir -p "$lean_dir" \
+ && tar --no-same-owner -xf /mnt/zig-tools/lean.tar.zst -C "$lean_dir" --strip-components=1 \
+ && elan default "$toolchain" \
+ && lean --version && lake --version && zean --version
 
 ARG PI_VERSION=1.10.0
 RUN --mount=type=cache,target=/home/agent/.npm,uid=1000,gid=1000 \
