@@ -6,4 +6,4 @@ If delegated, stay within the assigned role, files and acceptance criteria. Retu
 
 As lead, honor explicit workflow choices. Answer simple questions directly. For review alone, use `ponytail-review` on a change or `ponytail-audit` on a codebase. Report findings without edits.
 
-For engineering changes and development goals, read `~/.pi/agent/skills/pi-engineering/SKILL.md`. Use pstack for the workflow and the active Ponytail mode for implementation choices.
+For engineering work, use pstack to select the workflow. Apply the active Ponytail mode to implementation choices. Read `~/.pi/agent/skills/pi-engineering/SKILL.md` for changes and development goals. When the user selects a pstack skill directly, follow its steps. Use the "Delegate in Pi" section of the same local guide for each Task.

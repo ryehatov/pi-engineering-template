@@ -33,15 +33,33 @@ For tuning, use Hillclimb and `benchmark-checklist`. Freeze inputs, expected out
 
 ## Delegate in Pi
 
-Use native `subagent` for pstack Task steps unless delegation is prohibited. Call `subagents_enable` first if needed. Begin each brief with this line.
+The lead selects the pstack playbook, defines the acceptance check and decides what to integrate. Use `pi-subagents` to execute each pstack Task. If delegation is prohibited, do the work in the lead session. Call `subagents_enable` if needed.
+
+Read `~/.agents/pstack-models.md`. For each row below, pass the complete `provider/model:level` value in the top-level `model` field of `subagent`. Pi ignores a separate `thinking` field on dispatch. Use the listed level without a second budget adjustment. If Pi rejects the model, check `subagent({ action: "models" })` and disclose any substitution.
+
+| Assignment | Pi agent | Model entry |
+| --- | --- | --- |
+| Feature or refactoring | `poteto-agent` | `feature, refactoring` |
+| Investigate or fix a defect | `poteto-agent` | `bug-fix` |
+| Fix a measured bottleneck | `poteto-agent` | `perf-issue` |
+| Implement one benchmark trial | `poteto-agent` | `hillclimb` |
+| Design or prose | `poteto-agent` | `judgment and prose` |
+| Mechanical edit or verification | `worker` | `swarm workers` |
+| Swarm | `delegate` per slice | `swarm workers` |
+| Arena or Eval | `delegate` per model | `arena runners` |
+| Interrogate | `delegate` per model | `interrogate reviewers` |
+
+Begin each brief with this line.
 
 ```text
 Read /home/agent/.pi/agent/git/github.com/backnotprop/pstack/skills/poteto-mode/worker.md before anything else.
 ```
 
-Include the absolute Poteto Mode path, goal, scope, permissions and acceptance check. Use `poteto-agent` for playbook implementation and `worker` for bounded edits and test runs. Use the exact `provider/model:level` entries in the model file for pstack assignments. Launch `oracle` without a model override. Its Pi model and `max` effort take precedence over the pstack budget.
+Include the absolute Poteto Mode path, goal, scope, permissions and acceptance check. Give each parallel writer a separate output. Use `worktree: true` for parallel edits from a clean checkout. For Interrogate, give each runner the same scoped changes, including uncommitted files, in isolation. Serialize writes if isolation is unavailable. Both models use OpenAI. Skip the cross-vendor judge, disclose the gap and leave any required cross-vendor check open.
 
-For a fresh `reviewer`, supply the diff and the path `/home/agent/.pi/agent/npm/node_modules/@dietrichgebert/ponytail/skills/ponytail-review/SKILL.md`. For an independent diagnosis that needs shell commands, use `oracle` with `options.context: "fresh"`. Disclose unavailable cross-vendor review. If required by the user or project, leave that requirement open. Use `worktree: true` for concurrent writers from a clean checkout. Otherwise serialize edits. Inspect and integrate their changes before verification.
+For specialist steps, omit `model` to use the Pi role setting. Use `scout` for local searches and `comment-sicko` for `no-comments`. Give a fresh `reviewer` the diff and `/home/agent/.pi/agent/npm/node_modules/@dietrichgebert/ponytail/skills/ponytail-review/SKILL.md` when a separate review is needed.
+
+If verification fails, return the evidence to the lead. Use the result to select the next diagnostic step. Reserve `oracle` for conflicting evidence or a cause that remains unclear after a targeted investigation. Supply the failing check and prior findings. Use `options.context: "fresh"` for an independent diagnosis. The lead decides which fix to apply. Inspect and integrate the diff before the final check.
 
 ## Finish
 

@@ -1,6 +1,6 @@
 {
-  "model": "openai-codex/gpt-6-luna",
-  "thinkingLevel": "medium",
+  "model": "openai-codex/gpt-6.2-sol",
+  "thinkingLevel": "low",
   "rememberThinkingLevelChanges": false,
   "layout": "right-pane",
   "sidePaneRatio": 0.4
