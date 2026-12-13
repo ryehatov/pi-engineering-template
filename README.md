@@ -1,6 +1,6 @@
 # Pi engineering template
 
-A Docker Sandbox image for [Pi](https://pi.dev/) with ChatGPT Pro, [pstack](https://github.com/backnotprop/pstack), and [SoL-Pi v2](https://github.com/NVlabs/SoL-Pi/tree/sol-pi-v2-exp/v2/pi).
+Run [Pi](https://pi.dev/) and [pstack](https://github.com/backnotprop/pstack) in a Docker Sandbox with a ChatGPT Pro or Business account.
 
 ## Build and start
 
@@ -14,7 +14,7 @@ sbx template load pi-engineering.tar
 sbx run --name pi-my-project --pull never --template "$image" shell /path/to/project
 ```
 
-Choose an unused sandbox name to start from the image you just loaded. Use `sbx ls` to find existing sandboxes and `sbx run --name NAME` to reattach with their saved OAuth profiles.
+After a template update, rebuild and load the image. Choose an unused sandbox name to start from the new image. Use `sbx ls` to find existing sandboxes. `sbx run --name NAME` reattaches to an existing sandbox with its original environment and saved OAuth profiles.
 
 Start Pi in a fresh sandbox with the OpenAI Codex (legacy) provider selected explicitly.
 
@@ -119,10 +119,9 @@ pstack's GitHub PR watcher requires Bun. For a CI status check in the sandbox, u
 
 | Component | Default behavior |
 | --- | --- |
-| Pi 1.8.0 | GPT-6.2 Sol at `xhigh`. Project package trust and idle cache warming are disabled. |
+| Pi 1.10.0 | The main session defaults to GPT-6.2 Sol at `xhigh`. Pi uses its [built-in context compaction](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/compaction.md). Project package trust and idle cache warming are disabled. |
 | pi-accounts | Saves both OpenAI Codex (legacy) OAuth profiles and exposes account status in the footer. |
-| SoL-Pi v2 | Active in the parent session. Sol writes compaction summaries. The upstream policy can hand work off to Luna and return it to Sol. |
-| pi-subagents | Scout, worker, and researcher use Luna. Oracle, reviewer, and evidence auditor use Astra. Oracle uses the parent conversation. Research and evidence-audit children have direct Web tools. Use `/parallel-research`, `/parallel-review`, or `/review-loop` to start a workflow. |
+| pi-subagents | Delegation keeps the main session on its selected model. Scout, worker, and researcher use Luna. Oracle, reviewer, and evidence auditor use Astra. Oracle uses the parent conversation. Research and evidence-audit children have direct Web tools. Use `/parallel-research`, `/parallel-review`, or `/review-loop` to start a workflow. |
 | pi-web-access | Exposes Web tools on demand through Code Mode. Search uses Luna, URL fetch uses direct HTTP, and optional summaries use Sol. |
 | Ponytail | Applies the upstream `full` policy in the main session and worker sessions by default. Use `/ponytail` to change the main session mode and `/skill:ponytail-review` or `/skill:ponytail-audit` for a focused review. |
 | pi-fff | Provides indexed `fffind`, `ffgrep`, and `@` completion. FFF skips indexing at the home-directory root and skips symlink targets. Use Pi's `find` and `grep` for exact scoped searches. |
@@ -131,4 +130,4 @@ pstack's GitHub PR watcher requires Bun. For a CI status check in the sandbox, u
 | pi-powerline-footer | Shows account status, branch, context, and cache-hit rates for the session and last request. Git polling checks the branch only. |
 | pstack | Poteto Mode is the default workflow for development. Playbooks and task-specific skills load on demand. |
 
-The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests, SoL-Pi, and the TLC checksum. `settings.json` pins the npm packages and the Git revisions for pstack and Matt Pocock's skills.
+The image uses the Docker-enabled `sbx/shell-docker-image` base and Node.js 26.14.0. The Dockerfile pins both image digests and the TLC checksum. `settings.json` pins the npm packages and the Git revisions for pstack and Matt Pocock's skills.
