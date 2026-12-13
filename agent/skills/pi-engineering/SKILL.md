@@ -1,0 +1,50 @@
+---
+name: pi-engineering
+description: Lead a change in Pi with pstack and Ponytail. Use for implementation, debugging, refactoring and autonomous development goals.
+disable-model-invocation: true
+---
+
+# Lead an engineering task in Pi
+
+## Choose the work
+
+Read `~/.agents/pstack-models.md` and `~/.pi/agent/git/github.com/backnotprop/pstack/skills/poteto-mode/SKILL.md`. Open the matching file in `poteto-mode/playbooks/`. Read each applicable skill or principle at `../<name>/SKILL.md` relative to Poteto Mode, even when Pi omits it from the catalog. Reserve `setup-pstack` for requested configuration changes.
+
+Define the observable outcome. For an open-ended goal, compare the specification with the public interface, tests and CI. Rank confirmed gaps by impact. A specific objective replaces the default scope.
+
+For unattended work, use `figure-it-out`, the Autonomous run playbook and one `show-me-your-work` log outside the checkout. Use `~/.local/state/pi/$PI_SESSION_ID/decisions.tsv` for the baseline and decisions. Audit only the current `$PI_SESSION_FILE`. If unavailable, report the gap. Let the active goal drive continuation. On resume, recheck the working tree and last result.
+
+## Run each change
+
+1. Establish a baseline. Reproduce failures before a Bug fix. Use Feature for missing behavior. Pin current behavior before Refactoring.
+2. Apply the active Ponytail mode across affected callers, tests and configuration. Keep validation, error handling and public contracts. Choose the smallest change that meets the acceptance criteria.
+3. Exercise the public interface. Use the verification skills below as needed. Diagnose a broken check separately from a product defect. Preserve counterexamples.
+4. Before code review, use `no-comments`. Request a read-only `comment-sicko` report on the diff. Apply justified edits yourself. Keep required notices, public contracts and valid `shortcut:` records for `ponytail-debt`. Use `technical-writing` and `unslop` for prose, `correct` for repeated mistakes and `no-prose` for accumulated agent instructions.
+5. Review the integrated diff with `ponytail-review`. Reproduce findings and fix confirmed defects in scope. Rerun affected checks after each fix. On failure, select the playbook for the cause. On success, continue to the next unmet requirement.
+
+| Need | No project skill yet | Existing skill has drifted |
+| --- | --- | --- |
+| Repeatable product check | `create-verification-skill` | `maintain-verification-skill` |
+| Consequential invariant that tests cover poorly | `create-formal-verification-skill` | `maintain-formal-verification-skill` |
+
+Reuse existing checks and models. Map model actions to implementation steps, demonstrate fault detection and state the assumptions and bounds. For ordering or retry properties, consider TLA+/TLC or a bounded project-native explorer.
+
+For tuning, use Hillclimb and `benchmark-checklist`. Freeze inputs, expected outputs and work count. Repeat measurements and reject gains within noise. For code size, apply one counting rule to the entire production tree at both revisions. Include additions and deletions. Revert only your unsuccessful experiments. Enforce required thresholds in the check. Report stretch targets separately with measured gains and stopping evidence.
+
+## Delegate in Pi
+
+Use native `subagent` for pstack Task steps unless delegation is prohibited. Call `subagents_enable` first if needed. Begin each brief with this line.
+
+```text
+Read /home/agent/.pi/agent/git/github.com/backnotprop/pstack/skills/poteto-mode/worker.md before anything else.
+```
+
+Include the absolute Poteto Mode path, goal, scope, permissions and acceptance check. Use `poteto-agent` for playbook implementation and `worker` for bounded edits and test runs. Use the exact `provider/model:level` entries in the model file for pstack assignments. Launch `oracle` without a model override. Its Pi model and `max` effort take precedence over the pstack budget.
+
+For a fresh `reviewer`, supply the diff and the path `/home/agent/.pi/agent/npm/node_modules/@dietrichgebert/ponytail/skills/ponytail-review/SKILL.md`. For an independent diagnosis that needs shell commands, use `oracle` with `options.context: "fresh"`. Disclose unavailable cross-vendor review. If required by the user or project, leave that requirement open. Use `worktree: true` for concurrent writers from a clean checkout. Otherwise serialize edits. Inspect and integrate their changes before verification.
+
+## Finish
+
+Run the project's required checks. Inspect changes to assertions, skip rules and workloads. Demonstrate that the acceptance check rejects a known failure. Report commands, results, remaining gaps and coverage limits.
+
+For an active goal, use its configured completion checks. For `/develop`, reuse or create an executable `./scripts/verify` in the target project. Run native CI checks and exercise the requested behavior. Fail on missing prerequisites, skipped required checks, stale results or regressions. Wait for workers and required CI. Give `goal_complete` evidence for each requirement before it ends the run. If verification fails, resume diagnosis without weakening the check.

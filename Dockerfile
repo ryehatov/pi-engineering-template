@@ -34,9 +34,7 @@ COPY --chown=agent:agent subagent-config.json /home/agent/.pi/agent/extensions/s
 COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/pi-context-view.json
 COPY --chown=agent:agent web-search.json pi-fff.json pi-btw.json /home/agent/.pi/agent/
 COPY --chown=agent:agent pstack-models.md /home/agent/.agents/pstack-models.md
-COPY --chown=agent:agent pi-agent-context.md /home/agent/.pi/agent/AGENTS.md
-COPY --chown=agent:agent autonomous-development.md /home/agent/.pi/agent/autonomous-development.md
-COPY --chown=agent:agent develop.ts /home/agent/.pi/agent/extensions/develop.ts
+COPY --chown=agent:agent agent/ /home/agent/.pi/agent/
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
