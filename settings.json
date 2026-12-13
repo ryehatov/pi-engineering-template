@@ -40,8 +40,7 @@
         "skills/productivity/grilling/SKILL.md",
         "skills/productivity/writing-for-agents/SKILL.md"
       ]
-    },
-    "/opt/sol-pi/v2/pi"
+    }
   ],
   "powerline": {
     "welcome": false,

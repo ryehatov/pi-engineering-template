@@ -17,13 +17,6 @@ COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-# sol-pi-v2-exp's root package is v1. Pi loads the v2/pi subdirectory.
-ARG SOL_PI_REF=79550de06938016712f8f3674543d8f1fdaf7521
-RUN git init -q /opt/sol-pi \
- && git -C /opt/sol-pi fetch -q --depth=1 https://github.com/NVlabs/SoL-Pi.git "${SOL_PI_REF}" \
- && git -C /opt/sol-pi checkout -q --detach FETCH_HEAD \
- && rm -rf /opt/sol-pi/.git
-
 USER agent
 
 ARG PI_VERSION=1.10.0
@@ -48,5 +41,4 @@ COPY --chown=agent:agent develop.ts /home/agent/.pi/agent/extensions/develop.ts
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     TZ=Asia/Tokyo \
-    TLA2TOOLS=/opt/tla2tools/tla2tools.jar \
-    SOLPI_SUMMARY_MODEL=openai-codex/gpt-6.2-sol
+    TLA2TOOLS=/opt/tla2tools/tla2tools.jar
