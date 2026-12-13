@@ -11,26 +11,77 @@ process.env.PI_OFFLINE = "1";
 const home = homedir();
 const dir = join(home, ".pi/agent");
 const settings = JSON.parse(readFileSync(join(dir, "settings.json")));
-const { discoverAgents } = await import(`${dir}/npm/node_modules/pi-subagents/src/agents/agents.js`);
+const subagents = join(dir, "npm/node_modules/pi-subagents/src");
+const { discoverAgents, resolveAgentName } = await import(`${subagents}/agents/agents.js`);
+const { resolveEffectiveSubagentModel } = await import(`${subagents}/runs/shared/model-resolution.js`);
+const { resolveEffectiveThinking } = await import(`${subagents}/shared/model-info.js`);
 const cwd = mkdtempSync(join(tmpdir(), "pi-template-"));
 try {
   const { agents } = discoverAgents(cwd, "user", settings.defaultProvider, { projectTrusted: false });
-  const role = name => agents.find(a => a.name === name);
-  assert.deepEqual([settings.defaultProvider, settings.defaultModel, settings.defaultThinkingLevel],
-    ["openai-codex", "gpt-6.3-astra", "high"]);
-  assert.equal(role("oracle").model, "openai-codex/gpt-6.3-astra");
-  assert.equal(role("oracle").thinking, "max");
-  for (const name of ["worker", "poteto-agent"]) {
-    const writer = role(name);
-    assert.equal(writer.model, "openai-codex/gpt-6.2-sol");
-    assert.equal(writer.thinking, "low");
-    assert.ok(writer.subagentOnlyExtensions.some(path => path.endsWith("/@dietrichgebert/ponytail")));
+  const role = name => resolveAgentName(name, agents).agent;
+  const astra = "openai-codex/gpt-6.3-astra";
+  const sol = "openai-codex/gpt-6.2-sol";
+  assert.equal(`${settings.defaultProvider}/${settings.defaultModel}:${settings.defaultThinkingLevel}`, `${astra}:high`);
+  const defaults = {
+    oracle: `${astra}:xhigh`, reviewer: `${astra}:medium`,
+    worker: `${sol}:low`, scout: `${sol}:low`, "comment-sicko": `${sol}:low`,
+    delegate: `${sol}:medium`, "poteto-agent": `${sol}:medium`, researcher: `${sol}:medium`,
+    "evidence-auditor": `${sol}:high`,
+  };
+  for (const [name, expected] of Object.entries(defaults)) {
+    const agent = role(name);
+    assert.ok(agent, name);
+    assert.equal(`${agent.model}:${agent.thinking}`, expected, name);
+  }
+  assert.equal(role("advisor"), role("oracle"));
+  for (const alias of ["developer", "coder", "implementer", "develop"]) {
+    assert.equal(role(alias), role("worker"), alias);
+  }
+  for (const name of ["worker", "poteto-agent", "delegate"]) {
+    assert.ok(role(name).subagentOnlyExtensions.some(path => path.endsWith("/@dietrichgebert/ponytail")), name);
   }
   assert.deepEqual(role("comment-sicko").tools, ["read", "grep", "find", "ls", "watchdog_diff"]);
-  const models = readFileSync(join(home, ".agents/pstack-models.md"), "utf8").split("\n");
-  for (const key of ["feature, refactoring", "bug-fix", "perf-issue", "hillclimb", "swarm workers"]) {
-    assert.ok(models.includes(`${key}: ${role("worker").model}:${role("worker").thinking}`), key);
+  for (const name of ["researcher", "evidence-auditor"]) {
+    assert.ok(role(name).subagentOnlyExtensions.some(path => path.endsWith("/pi-web-access")), name);
   }
+
+  const lines = readFileSync(join(home, ".agents/pstack-models.md"), "utf8").split("\n");
+  assert.ok(lines.includes("# defaults: 3"));
+  const entries = lines.filter(line => line && !line.startsWith("#")).map(line => line.split(": "));
+  const routes = Object.fromEntries(entries);
+  assert.equal(entries.length, 9);
+  assert.equal(routes["arena cross-judge pool"], "inherit-parent");
+  const parent = { provider: settings.defaultProvider, id: settings.defaultModel };
+  const available = [astra, sol].map(fullId => {
+    const [provider, id] = fullId.split("/");
+    return { provider, id, fullId, reasoning: true };
+  });
+  function checkRoute(key, name, ...expected) {
+    const agent = role(name);
+    const actual = routes[key].split(", ").map(model => {
+      const selected = resolveEffectiveSubagentModel(model, agent.model, parent, available);
+      assert.equal(resolveEffectiveThinking(selected, agent.thinking), model.split(":")[1], key);
+      return selected;
+    });
+    assert.deepEqual(actual, expected, key);
+  }
+  checkRoute("feature, refactoring", "poteto-agent", `${sol}:medium`);
+  checkRoute("bug-fix", "poteto-agent", `${sol}:high`);
+  checkRoute("perf-issue", "poteto-agent", `${astra}:medium`);
+  checkRoute("hillclimb", "poteto-agent", `${sol}:medium`);
+  checkRoute("judgment and prose", "poteto-agent", `${astra}:medium`);
+  checkRoute("swarm workers", "worker", `${sol}:low`);
+  checkRoute("swarm workers", "delegate", `${sol}:low`);
+  checkRoute("arena runners", "delegate", `${astra}:medium`, `${sol}:xhigh`);
+  checkRoute("interrogate reviewers", "delegate", `${astra}:high`, `${sol}:high`);
+
+  const btw = JSON.parse(readFileSync(join(dir, "pi-btw.json")));
+  assert.equal(`${btw.model}:${btw.thinkingLevel}`, `${sol}:low`);
+  assert.equal(btw.rememberThinkingLevelChanges, false);
+  const search = JSON.parse(readFileSync(join(dir, "web-search.json")));
+  assert.equal(search.openaiSearchModel, "gpt-6.2-sol");
+  assert.equal(search.summaryModel, `${sol}:low`);
+  assert.equal(search.queryRewriteModel, `${sol}:low`);
 
   execFileSync("git", ["init", "-q"], { cwd });
   mkdirSync(join(cwd, "scripts"));

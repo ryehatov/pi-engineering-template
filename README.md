@@ -69,22 +69,36 @@ To choose another verifier or set a budget, use the native command. Keep `--no-a
 
 ### Models and delegation
 
-All models use `openai-codex`. [settings.json](settings.json) sets Pi defaults and registers both pinned pstack agents. [pstack-models.md](pstack-models.md) supplies the model and effort for playbook assignments. Pi accepts an explicit `provider/model:level` for a single run. Keep the oracle on its Pi setting so the pstack effort limit does not lower it.
+The lead runs pstack on `openai-codex/gpt-6.3-astra:high`. It chooses the playbook, reviews the changes and checks the result. [pi-subagents](https://github.com/nicobailon/pi-subagents/blob/v0.90.0/docs/tool-reference.md) runs the delegated steps. See the [measurements and selection criteria](model-selection.md).
 
-| Role | Model | Thinking | Use |
-| --- | --- | --- | --- |
-| Orchestrator | `gpt-6.3-astra` | `high` | Own the plan, integrate changes and verify the result. |
-| `oracle` | `gpt-6.3-astra` | `max` | Check assumptions and run diagnostic commands. |
-| `worker`, `poteto-agent` | `gpt-6.2-sol` | `low` | Implement changes with Ponytail. |
-| `reviewer`, `comment-sicko`, `evidence-auditor` | `gpt-6.2-astra` | `high` | Review code, comments or research evidence. |
-| `scout`, `researcher` | `gpt-6-luna` | `low`, `medium` respectively | Inspect local code or research external sources. |
+The [Pi workflow](agent/skills/pi-engineering/SKILL.md) maps each pstack Task to an agent. The lead reads [pstack-models.md](pstack-models.md) and passes the full `provider/model:level` as `model`. That value overrides the agent default for one call. If omitted, `poteto-agent` and `delegate` default to Sol `medium`. The table shows the assignments for GPT-6.3 Astra and GPT-6.2 Sol.
 
-Pi uses [pi-subagents](https://github.com/nicobailon/pi-subagents/blob/v0.90.0/docs/tool-reference.md) for pstack Task steps. The oracle normally shares the parent conversation. Request `options.context: "fresh"` for an independent check. The reviewer and comment reviewer have no shell or file editing tools. Give them a diff for committed changes. For parallel edits, start with a clean checkout and set `worktree: true` on the `parallel` workflow. Inspect and integrate patches before running checks. All configured models share a provider. Cross-vendor judging is unavailable.
+| pstack task | Pi agent | Model and thinking |
+| --- | --- | --- |
+| Feature, refactoring, one Hillclimb trial | `poteto-agent` | Sol `medium` |
+| Bug investigation and fix | `poteto-agent` | Sol `high` |
+| Performance issue, design decision or prose | `poteto-agent` | Astra `medium` |
+| Mechanical edit or verification | `worker` | Sol `low` |
+| Swarm slices | `delegate` | Sol `low` |
+| Arena candidates | One `delegate` per model | Astra `medium` and Sol `xhigh` |
+| Interrogate reviewers | One `delegate` per model | Astra `high` and Sol `high` |
 
-To test account access, run a short request for each model under the selected profile. Each request uses plan quota.
+For example, a bug fix uses `poteto-agent` with `openai-codex/gpt-6.2-sol:high`. A separate worker runs the specified regression check with `openai-codex/gpt-6.2-sol:low`. The lead decides what to do with a failure. Both panel models use OpenAI, so Arena skips the cross-vendor judge.
+
+[settings.json](settings.json) sets the defaults for specialist calls. The lead uses `scout` and `comment-sicko` on Sol `low` for local searches and comment checks. A separate `reviewer` uses Astra `medium`. Give it the diff. The reviewer and comment reviewer have no shell or edit tools. Reserve `oracle` (Astra `xhigh`) for unresolved diagnoses or conflicting evidence. It normally shares the lead's conversation. Request `options.context: "fresh"` for an independent check.
+
+### Side conversations and Web search
+
+These settings are independent of pstack. [pi-btw.json](pi-btw.json) starts `/btw` on Sol `low`. A change to the thinking level applies to that thread.
+
+[web-search.json](web-search.json) selects `gpt-6.2-sol` for hosted search. This field takes a model ID only. Query rewriting and optional summaries each use Sol `low`. For research, `researcher` uses Sol `medium` to synthesize sources. The `evidence-auditor` uses Sol `high` to check decisive claims.
+
+### Check model access
+
+To check each model under the selected profile, run two short requests. Each consumes plan quota. This checks access to the models at the specified levels. It does not test hosted search.
 
 ```sh
-for model in gpt-6.3-astra:max gpt-6.2-sol:low gpt-6.2-astra:high gpt-6-luna:medium; do
+for model in gpt-6.3-astra:high gpt-6.2-sol:medium; do
   env -u OPENAI_API_KEY PI_ACCOUNT="$profile" pi --print --no-session --no-tools \
     --model "openai-codex/$model" 'Reply with OK.'
 done
@@ -99,9 +113,9 @@ done
 | Exercise the running product | `/skill:create-verification-skill`, `/skill:maintain-verification-skill` |
 | Verify a property | `/skill:statechart`, `/skill:create-formal-verification-skill`, `/skill:maintain-formal-verification-skill` |
 | Review instructions and prose | `/skill:no-prose`, `/skill:technical-writing`, `/skill:unslop` |
-| Run a focused workflow | `/parallel-research`, `/parallel-review`, `/review-loop` |
+| Run a standalone pi-subagents prompt | `/parallel-research`, `/parallel-review`, `/review-loop` |
 | Inspect prompt usage | `/context usage`, `/context injections` after the first request |
-| Open a side conversation | `/btw` with Luna at `medium` |
+| Open a side conversation | `/btw` with Sol at `low` |
 
 Project packages and project skills require trust. Use `--approve` only after reviewing the project. Pi still reads project context files. The image includes TLC 1.7.4 for statecharts. For Lean proofs, use Lean v4.34.1. The pstack PR watcher needs Bun. Use `gh pr checks` for a status check.
 
@@ -109,7 +123,7 @@ For a separate recurring check, add `-e npm:@getpie/pi-loop@0.0.7` to the launch
 
 ## Verify the template
 
-Run the following command in the checkout after building the image. The [offline test](tests/verify.mjs) checks role settings, skill discovery, Ponytail injection and a failed verification followed by a successful retry. It uses a scripted model and a temporary project. It needs no login.
+Run the following command in the checkout after building the image. The [offline test](tests/verify.mjs) checks pstack model selection, role defaults, Web and side conversation settings, skill discovery, Ponytail injection and a failed verification followed by a successful retry. It uses a scripted model and a temporary project. It needs no login.
 
 ```sh
 docker run --rm --network none --entrypoint node \
