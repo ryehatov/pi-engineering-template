@@ -6,9 +6,9 @@ ADD --checksum=sha256:3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7
     https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz /zig.tar.xz
 ADD --checksum=sha256:dfa4514e1868803fdf2ae56832c88b9d400094d70ea6bb136b57bcc91af10258 \
     https://github.com/zigtools/zls/releases/download/0.17.0/zls-x86_64-linux.tar.xz /zls.tar.xz
-ADD --checksum=sha256:797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4 \
+ADD --checksum=sha256:797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4 --chmod=644 \
     https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz /elan.tar.gz
-ADD --checksum=sha256:7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d \
+ADD --checksum=sha256:7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d --chmod=644 \
     https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux.tar.zst /lean.tar.zst
 
 FROM scratch AS zig-arm64
@@ -16,9 +16,9 @@ ADD --checksum=sha256:a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3
     https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz /zig.tar.xz
 ADD --checksum=sha256:0d314f3cab30da770328e1b8c84ab89bb308e56dbc26a85ac82429ff02b44873 \
     https://github.com/zigtools/zls/releases/download/0.17.0/zls-aarch64-linux.tar.xz /zls.tar.xz
-ADD --checksum=sha256:bcbd317af7c5b6a14c55cbaa601045f4bd2513ec36ae38cc0764bd894e270695 \
+ADD --checksum=sha256:bcbd317af7c5b6a14c55cbaa601045f4bd2513ec36ae38cc0764bd894e270695 --chmod=644 \
     https://github.com/leanprover/elan/releases/download/v4.5.0/elan-aarch64-unknown-linux-gnu.tar.gz /elan.tar.gz
-ADD --checksum=sha256:c8f0f8a3920e839718b1343e6781fd80a3e9b1024fbcd7078eb30f54e806b028 \
+ADD --checksum=sha256:c8f0f8a3920e839718b1343e6781fd80a3e9b1024fbcd7078eb30f54e806b028 --chmod=644 \
     https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux_aarch64.tar.zst /lean.tar.zst
 
 FROM zig-${TARGETARCH} AS zig-tools
