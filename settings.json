@@ -1,8 +1,8 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-sol",
-  "defaultThinkingLevel": "xhigh",
+  "defaultModel": "gpt-6.3-astra",
+  "defaultThinkingLevel": "high",
   "defaultProjectTrust": "never",
   "cacheWarming": "off",
   "defaultTools": ["+codemode", "+grep", "+find"],
@@ -11,7 +11,10 @@
     "npm:@narumitw/pi-accounts@0.54.12",
     "npm:pi-verified-goal@0.2.0",
     "npm:@narumitw/pi-lsp@0.49.14",
-    "npm:@dietrichgebert/ponytail@5.4.0",
+    {
+      "source": "npm:@dietrichgebert/ponytail@5.4.0",
+      "skills": ["!skills/ponytail/SKILL.md"]
+    },
     "npm:@ff-labs/pi-fff@0.11.0",
     "npm:pi-context-view@0.10.0",
     "npm:@narumitw/pi-btw@0.67.1",
@@ -56,28 +59,51 @@
     "cache_read": { "format": "session-request" }
   },
   "subagents": {
+    "agentScanDirs": ["~/.pi/agent/git/github.com/backnotprop/pstack/agents"],
+    "defaultInheritGlobalContext": true,
     "defaultExtensions": ["~/.pi/agent/npm/node_modules/@narumitw/pi-accounts"],
     "modelScope": { "enforce": true, "strict": true, "allow": ["openai-codex/gpt-*"] },
     "agentOverrides": {
-      "scout": { "model": "openai-codex/gpt-6-luna", "thinking": "low", "output": false },
-      "worker": {
-        "model": "openai-codex/gpt-6-luna",
+      "scout": { "model": "openai-codex/gpt-6.2-sol", "thinking": "low", "output": false },
+      "poteto-agent": {
+        "model": "openai-codex/gpt-6.2-sol",
         "thinking": "medium",
+        "inheritProjectContext": true,
+        "acceptanceRole": "writer",
+        "tools": ["read", "grep", "find", "ls", "bash", "edit", "write", "contact_supervisor"],
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@dietrichgebert/ponytail"]
+      },
+      "comment-sicko": {
+        "model": "openai-codex/gpt-6.2-sol",
+        "thinking": "low",
+        "inheritProjectContext": true,
+        "acceptanceRole": "read-only",
+        "tools": ["read", "grep", "find", "ls", "watchdog_diff"]
+      },
+      "delegate": {
+        "description": "General-purpose agent for bounded tasks and isolated panel work",
+        "model": "openai-codex/gpt-6.2-sol",
+        "thinking": "medium",
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@dietrichgebert/ponytail"]
+      },
+      "worker": {
+        "model": "openai-codex/gpt-6.2-sol",
+        "thinking": "low",
         "defaultReads": false,
         "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/@dietrichgebert/ponytail"]
       },
       "researcher": {
-        "model": "openai-codex/gpt-6-luna",
+        "model": "openai-codex/gpt-6.2-sol",
         "thinking": "medium",
         "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access"]
       },
       "evidence-auditor": {
-        "model": "openai-codex/gpt-6.2-astra",
+        "model": "openai-codex/gpt-6.2-sol",
         "thinking": "high",
         "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access"]
       },
-      "oracle": { "model": "openai-codex/gpt-6.2-astra", "thinking": "xhigh" },
-      "reviewer": { "model": "openai-codex/gpt-6.2-astra", "thinking": "high" },
+      "oracle": { "model": "openai-codex/gpt-6.3-astra", "thinking": "xhigh" },
+      "reviewer": { "model": "openai-codex/gpt-6.3-astra", "thinking": "medium" },
       "claude-code": { "disabled": true },
       "claude-code-writer": { "disabled": true },
       "codex-exec": { "disabled": true },
