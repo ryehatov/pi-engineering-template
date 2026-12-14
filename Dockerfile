@@ -34,8 +34,21 @@ ADD --checksum=sha256:71f5daf817a9e2a520fb96f8b6c68f441ce525f2dc5dcb094eb592ca74
 FROM scratch AS zean-source
 ADD https://github.com/okcontract/zean.git#786dc6bf87afe55f49877adf85d7b6c834c107a0 /
 
-FROM scratch AS zig-source
-ADD --keep-git-dir=true https://codeberg.org/ziglang/zig.git#be248cc1fdc3cc654f9ec8ba68514bcb93b204fe /
+FROM ${BASE_IMAGE} AS zig-source
+USER root
+WORKDIR /opt/zig-source
+
+# Zean requires a clean Git checkout at this exact revision.
+RUN revision=be248cc1fdc3cc654f9ec8ba68514bcb93b204fe \
+ && git init -q \
+ && for attempt in 1 2 3; do \
+        git -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=60 \
+            fetch --depth=1 --no-tags https://codeberg.org/ziglang/zig.git "$revision" && break; \
+        [ "$attempt" -lt 3 ] || exit 1; \
+        sleep "$attempt"; \
+    done \
+ && git checkout -q --detach FETCH_HEAD \
+ && test "$(git rev-parse HEAD)" = "$revision"
 
 FROM ${NODE_IMAGE} AS node
 FROM ${BASE_IMAGE} AS zig-runtime
@@ -60,7 +73,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=zean-source / /opt/zean/
-RUN --network=none --mount=from=zig-source,target=/mnt/zig-source \
+RUN --network=none --mount=from=zig-source,source=/opt/zig-source,target=/mnt/zig-source \
     cd /opt/zean \
  && GIT_OPTIONAL_LOCKS=0 zig build -j2 toolchain -Doptimize=safe -- \
       --zig-tree /mnt/zig-source --bootstrap /opt/zig/zig \
