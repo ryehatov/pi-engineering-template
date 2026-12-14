@@ -1,7 +1,7 @@
 # defaults: 3
 # budget: medium (high)
 feature, refactoring: openai-codex/gpt-6.2-sol:medium
-bug-fix: openai-codex/gpt-6.2-sol:high
+bug-fix: openai-codex/gpt-6.3-astra:medium
 perf-issue: openai-codex/gpt-6.3-astra:medium
 hillclimb: openai-codex/gpt-6.2-sol:medium
 judgment and prose: openai-codex/gpt-6.3-astra:medium
