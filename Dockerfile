@@ -43,7 +43,7 @@ FROM ${BASE_IMAGE} AS zig-runtime
 USER root
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends fd-find xz-utils zstd \
+ && apt-get install -y --no-install-recommends fd-find ripgrep xz-utils zstd \
  && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=from=zig-tools,target=/mnt/zig-tools \
@@ -124,6 +124,13 @@ RUN --mount=type=cache,target=/home/agent/.npm,uid=1000,gid=1000 \
  && printf '%s\n' "$sources" | sed -n 's/^npm://p' \
     | xargs -r npm install --prefix /home/agent/.pi/agent/npm --save-exact --legacy-peer-deps --no-audit --no-fund \
  && printf '%s\n' "$sources" | sed -n '/^git:/p' | xargs -r -n 1 pi install
+
+# pi-verified-goal 0.2.0 writes an empty chunk to short-lived Git processes.
+# End stdin without a write when there is no input. Recheck this fix on upgrade.
+RUN --network=none file=/home/agent/.pi/agent/npm/node_modules/pi-verified-goal/src/workspace.ts \
+ && echo "5c006a26f37adc809ad73da44862520c20cf6912549d1f7adc23e7c304b1f983  $file" | sha256sum -c - \
+ && sed -i 's/proc\.stdin\.end(opts\.input ?? "");/proc.stdin.end(opts.input);/' "$file" \
+ && pi --version && rg --version
 
 COPY --chown=agent:agent subagent-config.json /home/agent/.pi/agent/extensions/subagent/config.json
 COPY --chown=agent:agent pi-context-view.json /home/agent/.pi/agent/extensions/pi-context-view.json

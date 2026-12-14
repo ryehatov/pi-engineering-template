@@ -19,8 +19,12 @@ export default function (pi: ExtensionAPI) {
       if (workflow?.sourceInfo.scope !== "user") {
         return ctx.ui.notify("Restore the global pi-engineering skill before using /develop.", "error");
       }
-      // The /goal parser scans quotes even after -- and ignores backslash escapes.
-      const objective = JSON.stringify(args.trim() || defaultObjective).slice(1, -1).replaceAll('\\"', '\\u0022');
+      // /goal scans quotes after -- and XML-escapes the objective in each prompt.
+      const objective = JSON.stringify(args.trim() || defaultObjective).slice(1, -1)
+        .replaceAll('\\"', '\\u0022')
+        .replaceAll("&", "\\u0026")
+        .replaceAll("<", "\\u003c")
+        .replaceAll(">", "\\u003e");
       pi.sendUserMessage(
         `/goal --no-audit --verify ./scripts/verify -- Follow ${workflow.sourceInfo.path}.\n` +
         `Decode this JSON string as the exact objective.\n"${objective}"`,
