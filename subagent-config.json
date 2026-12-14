@@ -1,6 +1,7 @@
 {
-  "toolDescriptionMode": "compact",
-  "disabledFeatures": ["session-sharing", "missions"],
+  "toolDescriptionMode": "custom",
+  "asyncByDefault": false,
+  "disabledFeatures": ["session-sharing", "missions", "workflow-scripts"],
   "missions": { "enabled": false },
   "scheduledRuns": { "enabled": false }
 }

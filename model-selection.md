@@ -23,17 +23,26 @@ These figures describe Codex runs. Pi uses different prompts and tools. The scor
 
 ## Decisions for pstack
 
-- **Lead and oracle.** The lead integrates work and checks the product. Astra high has the highest Terminal score in the table. It matches the index of xhigh and takes 3.9 fewer minutes per task. Use xhigh for a separate diagnosis when evidence conflicts. [OpenAI's guidance](https://developers.openai.com/api/docs/guides/model-selection) recommends that level for conflicting studies. Max adds one index point over xhigh and takes 8.3 more minutes.
-- **Implementation and checks.** Sol medium gains eight index points over low for an extra USD 0.24 per task. Use medium for implementation and repeated benchmark trials. Keep low for prescribed checks and small edits. Use high for bug fixes that require investigation and a reproduction.
-- **Review and experiments.** Astra medium and Sol xhigh both score 50. Astra finishes sooner and scores higher on Terminal. Sol costs less and scores higher on Q&A. Use Astra for review and performance work. Run both for Arena. For Interrogate, both high settings have similar average task times. Each reviewer must reproduce the defect.
-- **Limits.** The data do not establish the best model for each Pi role. The panel uses two models from one vendor. Neither panel provides a cross-vendor review.
+These are routing choices for Pi. There are no per-role Pi scores in the source. The [OpenAI selection guide](https://developers.openai.com/api/docs/guides/model-selection) recommends Sol medium for routine changes and Astra for demanding investigations. Pi calls the middle level `medium`.
+
+| Decision | Evidence and trade-off |
+| --- | --- |
+| Keep Astra high for the lead | It has the highest Terminal score. Its index matches xhigh at USD 1.20 less and 3.9 fewer minutes per task. |
+| Reserve Astra xhigh for the oracle | Use it when evidence conflicts. Max gains one index point and takes 8.3 more minutes per task. |
+| Use Astra low for a scoped search or comment check | Both have a narrow brief and can hold up the next step. Astra low took 6.1 minutes per coding task against 7.2 for Sol low. The extra USD 0.19 buys no general accuracy advantage. Check the result before acting. |
+| Replace Sol high with Astra medium for bug fixes | Terminal rises from 54 to 63. Mean time falls from 10.6 to 8.1 minutes. Cost rises from USD 0.76 to 1.05. Use the same level for performance issues, design and review. |
+| Keep Sol medium for features, refactoring and Hillclimb | Astra medium saves only 0.3 minutes on average and costs USD 0.48 more. Repeated trials multiply that cost. |
+| Keep Sol low for checks, mechanical edits and Swarm | Sol low costs the least of these ten settings. The lead supplies the check and diagnoses failures. |
+| Use two models for Arena and Interrogate | For Arena, Astra medium and Sol xhigh both score 50. The former scores higher on Terminal and the latter on Q&A. For Interrogate, the two high settings take about the same time. Require a reproduction for each finding. |
 
 ## Independent settings
 
-For side conversations, time to the first answer token matters. Artificial Analysis reports 1.87 seconds for [Sol low](https://artificialanalysis.ai/models/gpt-6-2-sol), 3.57 for Sol medium and 4.19 for [Luna medium](https://artificialanalysis.ai/models/gpt-6-luna). These are API measurements. The old side conversation used Luna medium. The default now uses Sol low.
+For `/btw`, the first answer token matters more than the duration of a coding task. Artificial Analysis reports 1.90 seconds for [Sol low](https://artificialanalysis.ai/models/gpt-6-2-sol) and 2.33 for [Astra low](https://artificialanalysis.ai/models/gpt-6-3-astra) on the API. Keep Sol low.
 
-Hosted search accepts a bare model ID in [pi-web-access 0.48.0](https://www.npmjs.com/package/pi-web-access/v/0.48.0). Sol handles retrieval. Use low for a query rewrite or a short summary. Keep source synthesis at medium. Use high to check a claim against the original source. These choices follow [OpenAI's effort guidance](https://developers.openai.com/api/docs/guides/deployment-checklist). The coding scores do not measure citation accuracy.
+[pi-web-access 0.48.0](https://www.npmjs.com/package/pi-web-access/v/0.48.0) sends a bare model ID for hosted search. Keep Sol for search, Sol low for query rewriting and optional summaries, Sol medium for synthesis and Sol high for checking decisive claims. The [effort guide](https://developers.openai.com/api/docs/guides/deployment-checklist) supports lower effort for routine transformations. Coding benchmarks give no direct evidence of citation accuracy.
 
-## Check a change
+## Verify the decisions locally
 
-Compare one setting at a time on the same revision with the same inputs and acceptance checks. Repeat each task from a clean state. Include a known defect, a passing control, a feature, a performance regression and a claim with conflicting sources. Count accepted results, missed defects and false alarms. Include retries in cost and measure elapsed time from the lead's first request to the final check. Keep a faster setting only if the required checks still pass.
+Compare one change at a time. Use the same project revision, inputs and checks. Run each case several times in a clean checkout. Include a lookup with a known location, a comment with a required notice, a reproducible defect, a passing control and a feature. For Web research, include a claim with conflicting sources.
+
+Count correct results, missed defects and false alarms. Include retries in the cost. Measure time from the lead's first request to the final check. For parallel tasks, measure the time until all required results arrive. Retain a faster setting only if it meets the acceptance criteria.

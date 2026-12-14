@@ -91,23 +91,28 @@ To choose another verifier or set a budget, use the native command. Keep `--no-a
 
 ### Models and delegation
 
-The lead runs pstack on `openai-codex/gpt-6.3-astra:high`. It chooses the playbook, reviews the changes and checks the result. [pi-subagents](https://github.com/nicobailon/pi-subagents/blob/v0.90.0/docs/tool-reference.md) runs the delegated steps. See the [measurements and selection criteria](model-selection.md).
+The lead runs GPT-6.3 Astra at `high`. It chooses a pstack playbook, sets the acceptance check and integrates the result. [pi-subagents](https://github.com/nicobailon/pi-subagents/blob/v0.90.0/docs/configuration.md) runs the delegated work. The [Pi guide](agent/skills/pi-engineering/SKILL.md) defines the handoff. See the [benchmark results and trade-offs](model-selection.md).
 
-The [Pi workflow](agent/skills/pi-engineering/SKILL.md) maps each pstack Task to an agent. The lead reads [pstack-models.md](pstack-models.md) and passes the full `provider/model:level` as `model`. That value overrides the agent default for one call. If omitted, `poteto-agent` and `delegate` default to Sol `medium`. The table shows the assignments for GPT-6.3 Astra and GPT-6.2 Sol.
+[pstack-models.md](pstack-models.md) sets the model and thinking level for each playbook task. The [subagent tool description](agent/subagent-tool-description.md) tells the lead where to pass the complete `provider/model:level` in each call. This selection applies to one task.
 
-| pstack task | Pi agent | Model and thinking |
+| Assignment | Pi agent | Model and thinking |
 | --- | --- | --- |
-| Feature, refactoring, one Hillclimb trial | `poteto-agent` | Sol `medium` |
-| Bug investigation and fix | `poteto-agent` | Sol `high` |
-| Performance issue, design decision or prose | `poteto-agent` | Astra `medium` |
-| Mechanical edit or verification | `worker` | Sol `low` |
-| Swarm slices | `delegate` | Sol `low` |
-| Arena candidates | One `delegate` per model | Astra `medium` and Sol `xhigh` |
-| Interrogate reviewers | One `delegate` per model | Astra `high` and Sol `high` |
+| Feature, refactoring or one Hillclimb trial | `poteto-agent` | GPT-6.2 Sol `medium` |
+| Bug fix, performance issue, design or prose | `poteto-agent` | GPT-6.3 Astra `medium` |
+| Mechanical edit | `worker` | Sol `low` |
+| Verification or Swarm slice | `delegate` | Sol `low` |
+| Arena or Eval | One `delegate` per model | Astra `medium` and Sol `xhigh` |
+| Interrogate | One `delegate` per model | Astra `high` and Sol `high` |
 
-For example, a bug fix uses `poteto-agent` with `openai-codex/gpt-6.2-sol:high`. A separate worker runs the specified regression check with `openai-codex/gpt-6.2-sol:low`. The lead decides what to do with a failure. Both panel models use OpenAI, so Arena skips the cross-vendor judge.
+For a bug, the lead reproduces the failure. It assigns the investigation and fix to `poteto-agent` on Astra `medium`. A separate `delegate` runs the specified check on Sol `low` without changing the source. The lead examines the evidence and retests the integrated change.
 
-[settings.json](settings.json) sets the defaults for specialist calls. The lead uses `scout` and `comment-sicko` on Sol `low` for local searches and comment checks. A separate `reviewer` uses Astra `medium`. Give it the diff. The reviewer and comment reviewer have no shell or edit tools. Reserve `oracle` (Astra `xhigh`) for unresolved diagnoses or conflicting evidence. It normally shares the lead's conversation. Request `options.context: "fresh"` for an independent check.
+[settings.json](settings.json) supplies the specialist defaults. Both `scout` and `comment-sicko` use Astra `low`. They can inspect files without shell or edit access. Give the comment checker and the Astra `medium` reviewer a patch that includes committed changes. Reserve `oracle` on Astra `xhigh` for unresolved diagnoses or conflicting evidence. Use `options.context: "fresh"` for an independent diagnosis. The two models share a vendor, so cross-vendor review remains unavailable.
+
+### Migration from scripted workflows
+
+This version uses the [structured inputs](subagent-config.json) of pi-subagents 0.90.0. For a single assignment, pass `agent`, `task` and `model`. For parallel work, put those fields in each element of `tasks`. Use `chain` for a fixed sequence. Put `async: false` on the outer call when the lead needs the result before it can proceed. For parallel edits, start from a clean checkout and set `worktree: true` on the outer call.
+
+The template disables `workflow` scripts, named workflows and the standalone shortcuts `/gather-context-and-clarify`, `/parallel-research`, `/parallel-review` and `/review-loop`. Replace `workflow: "parallel", args: { tasks: [...] }` with `tasks: [...]`. Use pstack for workflow decisions. Rebuild the image and start a new sandbox. Existing sandboxes retain their previous setup.
 
 ### Side conversations and Web search
 
@@ -135,7 +140,7 @@ done
 | Exercise the running product | `/skill:create-verification-skill`, `/skill:maintain-verification-skill` |
 | Verify a property | `/skill:statechart`, `/skill:create-formal-verification-skill`, `/skill:maintain-formal-verification-skill` |
 | Review instructions and prose | `/skill:no-prose`, `/skill:technical-writing`, `/skill:unslop` |
-| Run a standalone pi-subagents prompt | `/parallel-research`, `/parallel-review`, `/review-loop` |
+| Compare solutions or challenge a change | `/skill:arena`, `/skill:interrogate` |
 | Inspect prompt usage | `/context usage`, `/context injections` after the first request |
 | Open a side conversation | `/btw` with Sol at `low` |
 
@@ -145,11 +150,11 @@ For a separate recurring check, add `-e npm:@getpie/pi-loop@0.0.7` to the launch
 
 ## Verify the template
 
-Run the following command in the checkout after building the image. The [offline test](tests/verify.mjs) checks pstack model selection, role defaults, Web and side conversation settings, skill discovery, Ponytail injection and a failed verification followed by a successful retry. It uses a scripted model and a temporary project. It needs no login.
+Run the following command in the checkout after building the image. The [offline test](tests/verify.mjs) starts Pi with a scripted model in a temporary project. It reads the model catalog, lists the effective agents and checks parallel assignments, Web settings, skill discovery and Ponytail. It also checks that the objective reaches the model intact and that a failed verification requires a retry. No login is required.
 
 ```sh
 docker run --rm --network none --entrypoint node \
   -v "$PWD/tests:/checks:ro" "$image" /checks/verify.mjs
 ```
 
-The [Dockerfile](Dockerfile) pins the sandbox base, Node.js 26.14.0, Pi 1.10.0 and the TLC checksum. The package list pins npm versions and Git revisions. Pi uses built-in compaction. Code Mode exposes Web tools on demand. The researcher and evidence auditor have direct Web tools. FFF provides indexed search. Use Pi's `find` and `grep` for exact scoped searches.
+The [Dockerfile](Dockerfile) pins the sandbox base, Node.js 26.14.0, Pi 1.10.0 and the TLC checksum. The package list pins npm versions and Git revisions. The build checks the source hash of pi-verified-goal 0.2.0 before it fixes an empty stdin write that can cause `EPIPE` on short Git commands. Recheck this fix when updating that package. Pi uses built-in compaction. Code Mode exposes Web tools on demand. The researcher and evidence auditor have direct Web tools. FFF provides indexed search. Use Pi's `find` and `grep` for exact scoped searches.
